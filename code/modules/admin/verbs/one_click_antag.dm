@@ -502,3 +502,46 @@ ADMIN_VERB(one_click_antag, R_SERVER|R_EVENT, "Create Antagonist", "Auto-create 
 	log_admin("[key_name(owner)] tried making Vox Raiders with One-Click-Antag")
 	message_admins("[key_name_admin(owner)] tried making Vox Raiders with One-Click-Antag")
 	return TRUE
+
+
+/datum/admins/proc/makeDemons()
+	var/list/demon_types = list(
+		"Демон тьмы" = /datum/antagonist/demon/darkness,
+		"Демон огня" = /datum/antagonist/demon/fire,
+		"Демон любви" = /datum/antagonist/demon/love,
+	)
+	var/selected_type = tgui_input_list(owner, "Выберите разновидность демона.", "Создание демона", demon_types)
+	if(!selected_type)
+		return FALSE
+
+	var/amount = tgui_input_number(owner, "Сколько демонов создать? (1–10)", "Количество демонов", 1, 10, 1)
+	if(!amount || amount <= 0)
+		return FALSE
+
+	var/datum/game_mode/traitor/temp = new
+	if(CONFIG_GET(flag/protect_roles_from_antagonist))
+		temp.restricted_jobs += temp.protected_jobs
+
+	var/list/mob/living/carbon/human/candidates = list()
+	for(var/mob/living/carbon/human/applicant in GLOB.player_list)
+		if(!CandCheck(ROLE_DEMON, applicant, temp))
+			continue
+		if(applicant.mind.som || applicant.mind.antag_hud || applicant.mind.has_antag_datum(/datum/antagonist/mindslave))
+			continue
+		candidates += applicant
+
+	if(!length(candidates))
+		return FALSE
+
+	var/spawned = 0
+	var/demon_type = demon_types[selected_type]
+	for(var/i in 1 to min(amount, length(candidates)))
+		var/mob/living/carbon/human/chosen = pick_n_take(candidates)
+		if(chosen.mind.add_antag_datum(demon_type))
+			spawned++
+
+	log_admin("[key_name(owner)] created [spawned] [selected_type].")
+	message_admins("[key_name_admin(owner)] created [spawned] [selected_type].")
+	if(spawned)
+		to_chat(owner, span_notice("Создано демонов: [spawned]."))
+	return spawned > 0
