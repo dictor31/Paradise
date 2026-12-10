@@ -21,6 +21,7 @@ ADMIN_VERB(one_click_antag, R_SERVER|R_EVENT, "Create Antagonist", "Auto-create 
 		<a href='byond://?src=[UID()];[HrefToken()];makeAntag=13'>Make Terror Spiders</a><br>
 		<a href='byond://?src=[UID()];[HrefToken()];makeAntag=14'>Make Aliens</a><br>
 		<a href='byond://?src=[UID()];[HrefToken()];makeAntag=15'>Make Nuke Team</a><br>
+		<a href='byond://?src=[UID()];[HrefToken()];makeAntag=16'>Make Demon</a><br>
 		"}
 	var/datum/browser/popup = new(usr, "oneclickantag", "One-click Antagonist", 400, 400)
 	popup.set_content(dat)
