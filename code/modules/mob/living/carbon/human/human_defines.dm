@@ -55,6 +55,13 @@
 
 	var/icon/stand_icon = null
 
+	/// Timer for the next automatic blink.
+	var/tmp/blink_timer
+	/// Timer that opens the eyes again after a blink.
+	var/tmp/blink_reopen_timer
+	/// Whether the human's eyes are currently closed for a blink.
+	var/tmp/is_blinking = FALSE
+
 	var/voice = ""	//Instead of new say code calling GetVoice() over and over and over, we're just going to ask this variable, which gets updated in Life()
 
 	var/datum/personal_crafting/handcrafting
