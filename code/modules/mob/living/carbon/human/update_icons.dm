@@ -174,7 +174,7 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 	var/icon_key = generate_icon_render_key()
 
 	var/mutable_appearance/base
-	if(GLOB.human_icon_cache[icon_key] && !rebuild_base)
+	if(GLOB.human_icon_cache[icon_key] && !rebuild_base && !is_blinking)
 		base = GLOB.human_icon_cache[icon_key]
 		standing += base
 	else
@@ -227,7 +227,8 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 			base_icon.Blend(husk_over, ICON_OVERLAY)
 
 		var/mutable_appearance/new_base = mutable_appearance(base_icon, layer = -LIMBS_LAYER)
-		GLOB.human_icon_cache[icon_key] = new_base
+		if(!is_blinking)
+			GLOB.human_icon_cache[icon_key] = new_base
 		standing += new_base
 		base = new_base
 
