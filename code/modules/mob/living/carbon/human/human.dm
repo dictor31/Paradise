@@ -82,7 +82,7 @@
 	animate(src, pixel_y = idle_breathing_base_pixel_y + 1, time = 14, loop = -1, easing = SINE_EASING, tag = "human_idle_breathing")
 	animate(pixel_y = idle_breathing_base_pixel_y, time = 22, easing = SINE_EASING)
 
-/// Stop breathing and smoothly remove its relative pixel offset, preserving other visual offsets and animations.
+/// Stop breathing and restore the pixel offset that was present before the animation.
 /mob/living/carbon/human/proc/stop_idle_breathing()
 	if(idle_breathing_timer)
 		deltimer(idle_breathing_timer)
