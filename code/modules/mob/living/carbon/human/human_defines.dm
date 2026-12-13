@@ -55,13 +55,6 @@
 
 	var/icon/stand_icon = null
 
-	/// Timer that delays the start of idle breathing after movement or a state change.
-	var/tmp/idle_breathing_timer
-	/// Whether the human's idle breathing animation is currently running.
-	var/tmp/idle_breathing_active = FALSE
-	/// Pixel Y offset to restore when idle breathing stops.
-	var/tmp/idle_breathing_base_pixel_y = 0
-
 	var/voice = ""	//Instead of new say code calling GetVoice() over and over and over, we're just going to ask this variable, which gets updated in Life()
 
 	var/datum/personal_crafting/handcrafting
