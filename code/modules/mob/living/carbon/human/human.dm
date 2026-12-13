@@ -1468,11 +1468,8 @@ GAME_VERB_PROC_DESC(/mob/living/carbon/human, bloody_doodle, "Рисовать �
 		return
 
 	if(!can_blink())
-		// Retry later if the character is alive but their eyes are temporarily covered.
-		if(stat != DEAD)
-			schedule_blink()
-		else
-			schedule_blink()
+		// Retry later if the character is dead or their eyes are temporarily covered.
+		schedule_blink()
 		return
 
 	is_blinking = TRUE
