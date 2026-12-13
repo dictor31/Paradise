@@ -76,8 +76,11 @@
 		return
 
 	idle_breathing_active = TRUE
-	animate(src, pixel_y = 1, time = 14, loop = -1, easing = SINE_EASING, flags = ANIMATION_RELATIVE, tag = "human_idle_breathing")
-	animate(pixel_y = 0, time = 22, easing = SINE_EASING, flags = ANIMATION_RELATIVE)
+	idle_breathing_base_pixel_y = pixel_y
+
+	// Use absolute positions so a loop cannot accumulate a pixel offset every cycle.
+	animate(src, pixel_y = idle_breathing_base_pixel_y + 1, time = 14, loop = -1, easing = SINE_EASING, tag = "human_idle_breathing")
+	animate(pixel_y = idle_breathing_base_pixel_y, time = 22, easing = SINE_EASING)
 
 /// Stop breathing and smoothly remove its relative pixel offset, preserving other visual offsets and animations.
 /mob/living/carbon/human/proc/stop_idle_breathing()
@@ -89,7 +92,9 @@
 		return
 
 	idle_breathing_active = FALSE
-	animate(src, pixel_y = 0, time = 2, easing = SINE_EASING, flags = ANIMATION_RELATIVE, tag = "human_idle_breathing")
+	// Stop only this named sequence, then restore the exact offset that was present before breathing.
+	animate(src, tag = "human_idle_breathing")
+	pixel_y = idle_breathing_base_pixel_y
 
 /mob/living/carbon/human/proc/handle_idle_breathing_movement(atom/movable/source, atom/old_loc, direction, forced, list/old_locs, momentum_change)
 	SIGNAL_HANDLER
