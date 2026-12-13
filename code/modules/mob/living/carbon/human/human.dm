@@ -33,6 +33,7 @@
 	GLOB.interaction_panel.register_mob(src)
 
 /mob/living/carbon/human/Destroy()
+	stop_blinking(update_appearance = FALSE)
 	bleeding_bodyparts.Cut()
 	QDEL_NULL(physiology)
 	QDEL_LIST(bodyparts)
@@ -1418,20 +1419,93 @@ GAME_VERB_PROC_DESC(/mob/living/carbon/human, bloody_doodle, "Рисовать �
 		W.message = message
 		W.add_fingerprint(src)
 
-/mob/living/carbon/human/proc/get_eyecon()
+/mob/living/carbon/human/proc/get_eyecon(blinking = FALSE)
 	var/obj/item/organ/internal/eyes/eyes = get_int_organ(/obj/item/organ/internal/eyes)
 	var/obj/item/organ/internal/cyberimp/eyes/eye_implant = get_int_organ(/obj/item/organ/internal/cyberimp/eyes)
-	if(istype(dna.species) && dna.species.eyes)
-		var/icon/eyes_icon
-		if(eye_implant) //Eye implants override native DNA eye colo(u)r
-			eyes_icon = eye_implant.generate_icon()
-		else if(eyes)
-			eyes_icon = eyes.generate_icon()
-		else //Error 404: Eyes not found!
-			eyes_icon = new('icons/mob/human_face.dmi', dna.species.eyes)
-			eyes_icon.Blend("#800000", ICON_ADD)
+	if(!istype(dna.species) || !dna.species.eyes)
+		return
 
-		return eyes_icon
+	var/icon/eyes_icon
+	var/blink_icon_state = "[dna.species.eyes]_blink"
+	if(blinking && icon_exists('icons/mob/human_face_blink.dmi', blink_icon_state))
+		// Closed-eye sprites are separate from the cached open-eye sprites.
+		eyes_icon = new('icons/mob/human_face_blink.dmi', blink_icon_state)
+		if(eye_implant) // Eye implants override native DNA eye colo(u)r.
+			eyes_icon.Blend(eye_implant.eye_colour, ICON_ADD)
+		else if(eyes)
+			eyes_icon.Blend(eyes.eye_colour, ICON_ADD)
+		else
+			eyes_icon.Blend("#800000", ICON_ADD)
+	else if(eye_implant) // Eye implants override native DNA eye colo(u)r.
+		eyes_icon = eye_implant.generate_icon()
+	else if(eyes)
+		eyes_icon = eyes.generate_icon()
+	else // Error 404: Eyes not found!
+		eyes_icon = new('icons/mob/human_face.dmi', dna.species.eyes)
+		eyes_icon.Blend("#800000", ICON_ADD)
+
+	return eyes_icon
+
+/// Does this human have a closed-eye sprite supported by the blink sheet?
+/mob/living/carbon/human/proc/has_blink_sprite()
+	return dna?.species?.eyes && icon_exists('icons/mob/human_face_blink.dmi', "[dna.species.eyes]_blink")
+
+/// Whether the eyes are currently visible enough for a blink to be seen.
+/mob/living/carbon/human/proc/can_blink()
+	return client && stat != DEAD && has_blink_sprite() && get_location_accessible(src, BODY_ZONE_PRECISE_EYES)
+
+/// Schedule the next natural blink. Timers are client-side in scope: uninhabited bodies do not need idle animation work.
+/mob/living/carbon/human/proc/schedule_blink()
+	if(blink_timer || is_blinking || !client || !has_blink_sprite())
+		return
+
+	blink_timer = addtimer(CALLBACK(src, PROC_REF(do_blink)), rand(45, 85), TIMER_STOPPABLE)
+
+/// Briefly swap the face to its closed-eye pixel-art variant.
+/mob/living/carbon/human/proc/do_blink()
+	blink_timer = null
+	if(!has_blink_sprite() || !client)
+		return
+
+	if(!can_blink())
+		// Retry later if the character is alive but their eyes are temporarily covered.
+		if(stat != DEAD)
+			schedule_blink()
+		else
+			schedule_blink()
+		return
+
+	is_blinking = TRUE
+	update_body(rebuild_base = TRUE)
+	blink_reopen_timer = addtimer(CALLBACK(src, PROC_REF(finish_blink)), 2, TIMER_STOPPABLE)
+
+/// Reopen the eyes and resume the random blink interval.
+/mob/living/carbon/human/proc/finish_blink()
+	blink_reopen_timer = null
+	if(!is_blinking)
+		return
+
+	is_blinking = FALSE
+	// Rebuild the open version once and put it back in the shared icon cache.
+	update_body(rebuild_base = TRUE)
+	schedule_blink()
+
+/// Cancel blink timers and restore open eyes if this mob is being logged out or deleted.
+/mob/living/carbon/human/proc/stop_blinking(update_appearance = TRUE)
+	if(blink_timer)
+		deltimer(blink_timer)
+		blink_timer = null
+	if(blink_reopen_timer)
+		deltimer(blink_reopen_timer)
+		blink_reopen_timer = null
+
+	if(!is_blinking)
+		return
+
+	is_blinking = FALSE
+	if(update_appearance && !QDELETED(src))
+		update_body(rebuild_base = TRUE)
+
 
 /// Referenced cult constructs for shining in the dark. Needs to be above lighting effects such as shading.
 /mob/living/carbon/human/proc/get_eye_shine()
