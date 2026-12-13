@@ -28,11 +28,23 @@
 	AddElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, 1, -6)
 	AddElement(/datum/element/strippable, GLOB.strippable_human_items,  TYPE_PROC_REF(/mob/living/carbon/human/, should_strip))
 	UpdateAppearance()
+
+	// Keep idle breathing separate from the human's cached body and clothing overlays.
+	RegisterSignal(src, COMSIG_MOVABLE_MOVED, PROC_REF(handle_idle_breathing_movement))
+	RegisterSignal(src, COMSIG_LIVING_SET_BODY_POSITION, PROC_REF(handle_idle_breathing_body_position))
+	RegisterSignal(src, COMSIG_LIVING_RESTING, PROC_REF(handle_idle_breathing_resting))
+	RegisterSignal(src, COMSIG_LIVING_SET_BUCKLED, PROC_REF(handle_idle_breathing_buckled))
+	RegisterSignal(src, COMSIG_LIVING_DEATH, PROC_REF(handle_idle_breathing_death))
+	RegisterSignal(src, COMSIG_LIVING_REVIVE, PROC_REF(handle_idle_breathing_revive))
+	RegisterSignal(src, COMSIG_MOB_LOGIN, PROC_REF(handle_idle_breathing_login))
+	RegisterSignal(src, COMSIG_MOB_LOGOUT, PROC_REF(handle_idle_breathing_logout))
+
 	GLOB.human_list += src
 	RegisterSignal(src, COMSIG_COMPONENT_CLEAN_FACE_ACT, PROC_REF(clean_face))
 	GLOB.interaction_panel.register_mob(src)
 
 /mob/living/carbon/human/Destroy()
+	stop_idle_breathing()
 	bleeding_bodyparts.Cut()
 	QDEL_NULL(physiology)
 	QDEL_LIST(bodyparts)
@@ -41,6 +53,85 @@
 	SEND_SIGNAL(src, COMSIG_HUMAN_DESTROYED)
 	GLOB.interaction_panel.unregister_mob(src)
 	return ..()
+
+/// Whether this human can currently play its idle breathing animation.
+/mob/living/carbon/human/proc/can_idle_breathe()
+	return client && stat != DEAD && body_position == STANDING_UP && !lying_angle && !resting && !buckled
+
+/// Schedule idle breathing after a short pause. Existing timers are replaced so movement cannot queue duplicates.
+/mob/living/carbon/human/proc/schedule_idle_breathing(delay = 2 SECONDS)
+	if(idle_breathing_timer)
+		deltimer(idle_breathing_timer)
+		idle_breathing_timer = null
+
+	if(idle_breathing_active || !can_idle_breathe())
+		return
+
+	idle_breathing_timer = addtimer(CALLBACK(src, PROC_REF(start_idle_breathing)), delay, TIMER_STOPPABLE)
+
+/// Start a very subtle one-pixel breathing motion without changing the mob's base pixel offsets.
+/mob/living/carbon/human/proc/start_idle_breathing()
+	idle_breathing_timer = null
+	if(idle_breathing_active || !can_idle_breathe())
+		return
+
+	idle_breathing_active = TRUE
+	animate(src, pixel_y = 1, time = 14, loop = -1, easing = SINE_EASING, flags = ANIMATION_RELATIVE, tag = "human_idle_breathing")
+	animate(pixel_y = 0, time = 22, easing = SINE_EASING, flags = ANIMATION_RELATIVE)
+
+/// Stop breathing and smoothly remove its relative pixel offset, preserving other visual offsets and animations.
+/mob/living/carbon/human/proc/stop_idle_breathing()
+	if(idle_breathing_timer)
+		deltimer(idle_breathing_timer)
+		idle_breathing_timer = null
+
+	if(!idle_breathing_active)
+		return
+
+	idle_breathing_active = FALSE
+	animate(src, pixel_y = 0, time = 2, easing = SINE_EASING, flags = ANIMATION_RELATIVE, tag = "human_idle_breathing")
+
+/mob/living/carbon/human/proc/handle_idle_breathing_movement(atom/movable/source, atom/old_loc, direction, forced, list/old_locs, momentum_change)
+	SIGNAL_HANDLER
+	stop_idle_breathing()
+	schedule_idle_breathing(2 SECONDS)
+
+/mob/living/carbon/human/proc/handle_idle_breathing_body_position(mob/living/source, new_position, old_position)
+	SIGNAL_HANDLER
+	if(new_position == STANDING_UP)
+		schedule_idle_breathing(1 SECONDS)
+	else
+		stop_idle_breathing()
+
+/mob/living/carbon/human/proc/handle_idle_breathing_resting(mob/living/source, new_resting, silent, instant)
+	SIGNAL_HANDLER
+	if(new_resting)
+		stop_idle_breathing()
+	else
+		schedule_idle_breathing(1 SECONDS)
+
+/mob/living/carbon/human/proc/handle_idle_breathing_buckled(mob/living/source, new_buckled)
+	SIGNAL_HANDLER
+	if(new_buckled)
+		stop_idle_breathing()
+	else
+		schedule_idle_breathing(1 SECONDS)
+
+/mob/living/carbon/human/proc/handle_idle_breathing_death(mob/living/source, gibbed)
+	SIGNAL_HANDLER
+	stop_idle_breathing()
+
+/mob/living/carbon/human/proc/handle_idle_breathing_revive(mob/living/source, full_heal, admin_revive)
+	SIGNAL_HANDLER
+	schedule_idle_breathing(1 SECONDS)
+
+/mob/living/carbon/human/proc/handle_idle_breathing_login(mob/source)
+	SIGNAL_HANDLER
+	schedule_idle_breathing(rand(5, 20))
+
+/mob/living/carbon/human/proc/handle_idle_breathing_logout(mob/source)
+	SIGNAL_HANDLER
+	stop_idle_breathing()
 
 /// This proc is for holding effects applied when a mob is missing certain organs
 /// It is called very, very early in human init because all humans innately spawn with no organs and gain them during init
