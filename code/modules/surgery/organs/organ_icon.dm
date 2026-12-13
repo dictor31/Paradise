@@ -93,7 +93,7 @@ GLOBAL_LIST_EMPTY(limb_icon_cache)
 		return
 
 	if(dna.species.has_organ[INTERNAL_ORGAN_EYES])
-		var/icon/eyes_icon = owner.get_eyecon()
+		var/icon/eyes_icon = owner.get_eyecon(owner.is_blinking)
 		if(eyes_icon)
 			mob_icon.Blend(eyes_icon, ICON_OVERLAY) //This is required since update_icons.dm relies on this proc to render non-shining eyes.
 			add_overlay(eyes_icon)
