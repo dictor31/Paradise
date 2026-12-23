@@ -118,7 +118,7 @@ SUBSYSTEM_DEF(department_goals)
 	return FALSE
 
 /// Handles a normal or manual brig timer completion reported by the timer subsystem.
-/datum/controller/subsystem/department_goals/proc/on_brig_timer_finished(mob/living/carbon/human/prisoner, initial_sentence_deciseconds, actual_time_deciseconds, sentence_round_start)
+/datum/controller/subsystem/department_goals/proc/on_brig_timer_finished(mob/living/carbon/human/prisoner, initial_sentence_deciseconds, current_sentence_deciseconds, actual_time_deciseconds, sentence_round_start)
 	if(!istype(prisoner) || !prisoner.mind)
 		return FALSE
 	if(!SSticker || SSticker.current_state != GAME_STATE_PLAYING)
