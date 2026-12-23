@@ -210,8 +210,6 @@
 			return locate(/area/station/security/brig/department_goal_cell_4)
 		if("Cell 5")
 			return locate(/area/station/security/brig/department_goal_cell_5)
-		if("Cell 6")
-			return locate(/area/station/security/brig/department_goal_cell_6)
 	return null
 
 /// Returns whether the selected prisoner remains inside this timer's dedicated area.
