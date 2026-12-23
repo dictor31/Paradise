@@ -218,9 +218,9 @@
 		return FALSE
 	return get_area(department_goal_prisoner) == department_goal_prisoner_area
 
-/// Stops the timer after the prisoner leaves the controlled cell. This is not a sentence completion.
+/// Pauses the sentence timer after the prisoner leaves the controlled cell.
 /obj/machinery/door_timer/proc/stop_department_goal_timer_for_escape()
-	if(!timing)
+	if(!timing || timeleft() <= 0)
 		return FALSE
 	close_department_goal_interval()
 	if(department_goal_initial_sentence)
@@ -233,9 +233,9 @@
 		department_goal_exit_notified = TRUE
 		var/prisoner_name = department_goal_prisoner?.real_name
 		if(prisoner_name)
-			radio_announce("Заключённый [prisoner_name] покинул камеру. Таймер отсидки остановлен.", name, SEC_FREQ, src)
+			radio_announce("Заключённый [prisoner_name] покинул камеру. Таймер отсидки приостановлен.", name, SEC_FREQ, src)
 		else
-			radio_announce("Заключённый покинул камеру. Таймер отсидки остановлен.", name, SEC_FREQ, src)
+			radio_announce("Заключённый покинул камеру. Таймер отсидки приостановлен.", name, SEC_FREQ, src)
 	return TRUE
 
 /// Clears a deleted prisoner link without affecting the timer process itself.
@@ -254,14 +254,32 @@
 		department_goal_remaining_time = 0
 		department_goal_sentence_round_start = null
 
-/// Handles prisoner movement and stops active counting outside the controlled area.
+/// Pauses the timer outside the assigned cell and resumes it when the same prisoner returns.
 /obj/machinery/door_timer/proc/on_department_goal_prisoner_moved(datum/source, atom/old_loc, movement_dir, forced, old_locs, momentum_change)
 	SIGNAL_HANDLER
-	if(!timing)
+	if(source != department_goal_prisoner || !department_goal_initial_sentence)
 		return
-	if(is_department_goal_prisoner_in_cell())
+
+	if(timing)
+		if(is_department_goal_prisoner_in_cell())
+			return
+		stop_department_goal_timer_for_escape()
 		return
-	stop_department_goal_timer_for_escape()
+
+	// A paused sentence resumes only when its original prisoner returns to this exact cell.
+	if(!department_goal_remaining_time || !is_department_goal_prisoner_in_cell())
+		return
+	if(!SSticker || SSticker.current_state != GAME_STATE_PLAYING)
+		return
+
+	timetoset = department_goal_remaining_time
+	releasetime = world.timeofday + timetoset
+	timing = TRUE
+	if(!start_department_goal_interval())
+		timing = FALSE
+		return
+	update_display()
+	START_PROCESSING(SSmachines, src)
 
 //Main door timer loop, if it's timing and time is >0 reduce time by 1.
 // if it's less than 0, open door, reset timer
@@ -281,7 +299,8 @@
 			return PROCESS_KILL
 		update_display()
 	else
-		timer_end()
+		// A paused sentence is intentionally retained until the prisoner returns
+		// or an officer manually stops the timer.
 		return PROCESS_KILL
 
 //Checks to see if there's 1 line or 2, adds text-icons-numbers/letters over display
@@ -397,7 +416,7 @@
 
 // Opens and unlocks doors, power check
 /obj/machinery/door_timer/proc/timer_end(natural_completion = FALSE)
-	if(!timing)
+	if(!timing && !department_goal_initial_sentence)
 		return FALSE
 	timing = FALSE
 	update_display()
@@ -636,7 +655,7 @@
 			else
 				. = FALSE
 		if("stop")
-			if(timing)
+			if(timing || department_goal_initial_sentence)
 				timer_end()
 				var/stoptext = isobserver(usr) ? "from cell control." : "by [usr.name]."
 				radio_announce("Timer stopped manually [stoptext]", name, SEC_FREQ, src)
