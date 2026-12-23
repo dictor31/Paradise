@@ -44,10 +44,8 @@
 	var/department_goal_interval_start = null
 	/// The prisoner selected for this timer. This is a direct weak lifecycle link, not an identifier.
 	var/mob/living/carbon/human/department_goal_prisoner
-	/// Exact turfs enclosed in the selected prisoner's brig camera cell.
-	var/list/turf/department_goal_prisoner_turfs = list()
-	/// Linked brig closets used to identify the exact camera cell.
-	var/list/obj/structure/closet/secure_closet/brig/department_goal_prisoner_closets = list()
+	/// Dedicated area assigned to this timer's cell.
+	var/area/department_goal_prisoner_area
 	/// Stable mind UID belonging to the active or paused sentence.
 	var/department_goal_prisoner_mind_uid
 	/// Remaining sentence time in deciseconds.
@@ -70,8 +68,8 @@
 		UnregisterSignal(department_goal_prisoner, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING))
 	close_department_goal_interval()
 	department_goal_prisoner = null
-	department_goal_prisoner_turfs.Cut()
-	department_goal_prisoner_closets.Cut()
+	department_goal_prisoner_area = null
+
 	department_goal_prisoner_mind_uid = null
 	department_goal_remaining_time = 0
 	department_goal_initial_sentence = null
@@ -198,71 +196,28 @@
 			department_goal_accumulated_time += elapsed
 	department_goal_interval_start = null
 
-/// Finds exact enclosed turfs for the linked brig cell. The linked closet loc is always inside its camera.
-/obj/machinery/door_timer/proc/update_department_goal_prisoner_cell()
-	department_goal_prisoner_turfs.Cut()
-	department_goal_prisoner_closets.Cut()
-	if(!department_goal_prisoner)
-		return FALSE
+/// Returns the dedicated map area assigned to this timer.
+/obj/machinery/door_timer/proc/get_department_goal_cell_area()
+	switch(id)
+		if("Cell 1")
+			return locate(/area/station/security/brig/department_goal_cell_1)
+		if("Cell 2")
+			return locate(/area/station/security/brig/department_goal_cell_2)
+		if("Cell 3")
+			return locate(/area/station/security/brig/department_goal_cell_3)
+		if("Cell 4")
+			return locate(/area/station/security/brig/department_goal_cell_4)
+		if("Cell 5")
+			return locate(/area/station/security/brig/department_goal_cell_5)
+		if("Cell 6")
+			return locate(/area/station/security/brig/department_goal_cell_6)
+	return null
 
-	for(var/obj/structure/closet/secure_closet/brig/closet in GLOB.closets)
-		if(closet.id != id)
-			continue
-		var/turf/closet_turf = get_turf(closet)
-		if(!closet_turf)
-			continue
-		if(department_goal_prisoner.loc == closet || get_dist(closet_turf, get_turf(department_goal_prisoner)) <= 2)
-			department_goal_prisoner_closets += closet
-			break
-
-	if(!length(department_goal_prisoner_closets))
-		return FALSE
-
-	var/list/turf/open = list()
-	var/list/turf/seen = list()
-	for(var/obj/structure/closet/secure_closet/brig/closet in department_goal_prisoner_closets)
-		var/turf/closet_turf = get_turf(closet)
-		if(closet_turf)
-			open += closet_turf
-
-	while(length(open) && length(seen) < 25)
-		var/turf/current = open[1]
-		open -= current
-		if(current in seen)
-			continue
-		seen += current
-		department_goal_prisoner_turfs += current
-
-		for(var/direction in list(NORTH, SOUTH, EAST, WEST))
-			var/turf/next_turf = get_step(current, direction)
-			if(!next_turf || (next_turf in seen) || (next_turf in open))
-				continue
-			if(get_area(next_turf) != get_area(current))
-				continue
-			if(iswallturf(next_turf))
-				continue
-			var/cell_boundary = FALSE
-			for(var/obj/machinery/door/window/brigdoor/door in next_turf)
-				if(door.id == id)
-					cell_boundary = TRUE
-					break
-			if(cell_boundary)
-				continue
-			open += next_turf
-
-	return length(department_goal_prisoner_turfs) > 0
-
-/// Returns whether the selected prisoner is still inside the exact linked brig cell.
+/// Returns whether the selected prisoner remains inside this timer's dedicated area.
 /obj/machinery/door_timer/proc/is_department_goal_prisoner_in_cell()
-	if(!department_goal_prisoner || QDELETED(department_goal_prisoner))
+	if(!department_goal_prisoner || QDELETED(department_goal_prisoner) || !department_goal_prisoner_area)
 		return FALSE
-	for(var/obj/structure/closet/secure_closet/brig/closet in department_goal_prisoner_closets)
-		if(!QDELETED(closet) && department_goal_prisoner.loc == closet)
-			return TRUE
-	var/turf/prisoner_turf = get_turf(department_goal_prisoner)
-	if(!prisoner_turf)
-		return FALSE
-	return prisoner_turf in department_goal_prisoner_turfs
+	return get_area(department_goal_prisoner) == department_goal_prisoner_area
 
 /// Stops the timer after the prisoner leaves the controlled cell. This is not a sentence completion.
 /obj/machinery/door_timer/proc/stop_department_goal_timer_for_escape()
@@ -292,8 +247,8 @@
 		if(timing)
 			stop_department_goal_timer_for_escape()
 		department_goal_prisoner = null
-		department_goal_prisoner_turfs.Cut()
-		department_goal_prisoner_closets.Cut()
+	department_goal_prisoner_area = null
+
 		department_goal_prisoner_mind_uid = null
 		department_goal_remaining_time = 0
 
@@ -360,23 +315,61 @@
 
 // Closes and locks doors, power check
 /obj/machinery/door_timer/proc/timer_start()
-	timing = TRUE
-	update_display()
-
+	// Validate the selected prisoner and sentence before touching any machinery.
 	if(stat & (NOPOWER|BROKEN))
-		timing = FALSE
 		return FALSE
+
+	var/mob/living/carbon/human/human = find_prisoner()
+	var/is_round_live = SSticker && SSticker.current_state == GAME_STATE_PLAYING
+	var/candidate_mind_uid = human?.mind?.UID()
+	var/area/cell_area
+	if(is_round_live)
+		if(!human || !candidate_mind_uid)
+			radio_announce("Не удалось определить заключённого для этого таймера.", name, SEC_FREQ, src)
+			return FALSE
+		if(department_goal_prisoner_mind_uid && department_goal_prisoner_mind_uid != candidate_mind_uid)
+			radio_announce("Нельзя перенести накопленное время отсидки на другого заключённого.", name, SEC_FREQ, src)
+			return FALSE
+		cell_area = get_department_goal_cell_area()
+		if(!cell_area)
+			log_world("Department Goals: no dedicated cell area mapped for [id].")
+			radio_announce("Для [id] не настроена отдельная зона камеры. Сообщите администрации.", name, SEC_FREQ, src)
+			return FALSE
+		if(get_area(human) != cell_area)
+			radio_announce("Заключённый должен находиться в своей камере, чтобы запустить таймер.", name, SEC_FREQ, src)
+			return FALSE
 
 	if(!printed && !print_report())
-		timing = FALSE
 		return FALSE
 
-	// Set releasetime
+	if(is_round_live)
+		if(department_goal_prisoner && department_goal_prisoner != human)
+			UnregisterSignal(department_goal_prisoner, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING))
+		department_goal_prisoner = human
+		department_goal_prisoner_area = cell_area
+		if(!department_goal_initial_sentence)
+			department_goal_initial_sentence = timetoset
+			department_goal_current_sentence = timetoset
+			department_goal_accumulated_time = 0
+			department_goal_remaining_time = timetoset
+			department_goal_prisoner_mind_uid = candidate_mind_uid
+			department_goal_sentence_round_start = SSticker.time_game_started
+		else
+			timetoset = department_goal_remaining_time
+		if(!department_goal_sentence_round_start)
+			department_goal_sentence_round_start = SSticker.time_game_started
+		RegisterSignal(human, COMSIG_MOVABLE_MOVED, PROC_REF(on_department_goal_prisoner_moved), override = TRUE)
+		RegisterSignal(human, COMSIG_QDELETING, PROC_REF(on_department_goal_prisoner_deleted), override = TRUE)
+		start_department_goal_interval()
+		SEND_SIGNAL(human, COMSIG_DOOR_TIMER_START, crimes, prisoner_time)
+	else
+		department_goal_prisoner = null
+		department_goal_prisoner_area = null
+
+	// All validation is complete; only now apply machinery side effects.
+	timing = TRUE
 	releasetime = world.timeofday + timetoset
-	if(!department_goal_initial_sentence)
-		department_goal_initial_sentence = timetoset
-	if(!department_goal_sentence_round_start)
-		department_goal_sentence_round_start = SSticker?.time_game_started
+	update_display()
 	START_PROCESSING(SSmachines, src)
 
 	for(var/obj/machinery/door/window/brigdoor/door in targets)
@@ -395,39 +388,6 @@
 	for(var/obj/machinery/treadmill_monitor/monitor in targets)
 		monitor.total_joules = 0
 		monitor.on = TRUE
-
-	var/mob/living/carbon/human/human = find_prisoner()
-	if(human)
-		var/candidate_mind_uid = human.mind?.UID()
-		if(department_goal_prisoner_mind_uid && candidate_mind_uid && department_goal_prisoner_mind_uid != candidate_mind_uid)
-			timing = FALSE
-			radio_announce("Нельзя перенести накопленное время отсидки на другого заключённого.", name, SEC_FREQ, src)
-			return FALSE
-		if(department_goal_prisoner && department_goal_prisoner != human)
-			UnregisterSignal(department_goal_prisoner, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING))
-		department_goal_prisoner = human
-		if(!SSticker || SSticker.current_state != GAME_STATE_PLAYING)
-			department_goal_initial_sentence = null
-			department_goal_accumulated_time = 0
-			department_goal_remaining_time = 0
-			department_goal_prisoner_mind_uid = null
-			department_goal_sentence_round_start = null
-		else if(!department_goal_initial_sentence)
-			department_goal_initial_sentence = timetoset
-			department_goal_accumulated_time = 0
-			department_goal_remaining_time = timetoset
-			department_goal_prisoner_mind_uid = candidate_mind_uid
-		else if(candidate_mind_uid && department_goal_prisoner_mind_uid == candidate_mind_uid)
-			timetoset = department_goal_remaining_time
-			releasetime = world.timeofday + timetoset
-
-		if(!department_goal_sentence_round_start)
-			department_goal_sentence_round_start = SSticker?.time_game_started
-		update_department_goal_prisoner_cell()
-		RegisterSignal(human, COMSIG_MOVABLE_MOVED, PROC_REF(on_department_goal_prisoner_moved), override = TRUE)
-		RegisterSignal(human, COMSIG_QDELETING, PROC_REF(on_department_goal_prisoner_deleted), override = TRUE)
-		start_department_goal_interval()
-		SEND_SIGNAL(human, COMSIG_DOOR_TIMER_START, crimes, prisoner_time)
 
 	return TRUE
 
@@ -468,8 +428,8 @@
 	if(department_goal_prisoner)
 		UnregisterSignal(department_goal_prisoner, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING))
 	department_goal_prisoner = null
-	department_goal_prisoner_turfs.Cut()
-	department_goal_prisoner_closets.Cut()
+	department_goal_prisoner_area = null
+
 	department_goal_prisoner_mind_uid = null
 	department_goal_remaining_time = 0
 	if(prisoner)
