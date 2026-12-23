@@ -225,7 +225,7 @@
 		return FALSE
 	close_department_goal_interval()
 	if(department_goal_initial_sentence)
-		department_goal_remaining_time = max(0, department_goal_initial_sentence - department_goal_accumulated_time)
+		department_goal_remaining_time = max(0, department_goal_current_sentence - department_goal_accumulated_time)
 		timetoset = department_goal_remaining_time
 		releasetime = world.timeofday + timetoset
 	timing = FALSE
@@ -247,8 +247,7 @@
 		if(timing)
 			stop_department_goal_timer_for_escape()
 		department_goal_prisoner = null
-	department_goal_prisoner_area = null
-
+		department_goal_prisoner_area = null
 		department_goal_prisoner_mind_uid = null
 		department_goal_remaining_time = 0
 
