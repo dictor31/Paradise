@@ -313,9 +313,10 @@
 			maptext = ""
 		return
 
-	if(timing)
+	if(timing || department_goal_initial_sentence)
 		var/disp1 = id
-		var/timeleft = timeleft()
+		// Keep the cell display illuminated while a department-goal sentence is paused.
+		var/timeleft = timing ? timeleft() : department_goal_remaining_time / 10
 		var/disp2 = "[add_zero(num2text((timeleft / 60) % 60),2)]:[add_zero(num2text(timeleft % 60), 2)]"
 		if(length(disp2) > DISPLAY_CHARS_PER_LINE)
 			disp2 = "Error"
