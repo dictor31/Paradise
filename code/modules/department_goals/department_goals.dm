@@ -86,7 +86,7 @@ SUBSYSTEM_DEF(department_goals)
 
 	var/obj/item/paper/assignment = new()
 	assignment.name = "Обеспечить безопасность станции"
-	assignment.info = "<center><b>Отправитель: Central Command</b></center><br><hr><br>За текущую смену Служба безопасности должна добиться того, чтобы не менее 10 заключённых полностью отбыли назначенное им наказание.<br><br>Прогресс выполнения учитывается автоматически системой ведомственных целей.<br><br><b>Текущий прогресс: 0/10</b>"
+	assignment.info = "<center><b>Отправитель: Central Command</b></center><br><hr><br>За текущую смену Служба безопасности должна добиться того, чтобы не менее 10 заключённых полностью отбыли назначенное им наказание. Для зачёта первоначальный срок каждого заключённого должен составлять не менее 10 минут.<br><br>Прогресс выполнения учитывается автоматически системой ведомственных целей.<br><br><b>Текущий прогресс: 0/10</b>"
 
 	var/receive_result = target_fax.receivefax(assignment)
 
@@ -117,7 +117,7 @@ SUBSYSTEM_DEF(department_goals)
 		return TRUE
 	return FALSE
 
-/// Handles a normal or manual brig timer completion reported by the timer subsystem.
+/// Handles a naturally completed brig sentence reported by the timer subsystem.
 /datum/controller/subsystem/department_goals/proc/on_brig_timer_finished(mob/living/carbon/human/prisoner, initial_sentence_deciseconds, current_sentence_deciseconds, actual_time_deciseconds, sentence_round_start)
 	if(!istype(prisoner) || !prisoner.mind)
 		return FALSE
@@ -152,7 +152,7 @@ SUBSYSTEM_DEF(department_goals)
 
 /datum/department_goal/security_safety
 	name = "Обеспечить безопасность станции"
-	description = "За текущую смену добиться того, чтобы не менее 10 заключённых полностью отбыли назначенное им наказание"
+	description = "За текущую смену добиться того, чтобы не менее 10 заключённых полностью отбыли назначенное им наказание (первоначальный срок — не менее 10 минут)"
 	department_title = JOB_TITLE_HOS
 	target = DEPARTMENT_GOAL_SECURITY_TARGET
 	var/list/registered_prisoners = list()
