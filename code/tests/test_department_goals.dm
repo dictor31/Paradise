@@ -3,15 +3,16 @@
 	Run()
 		var/datum/controller/subsystem/department_goals/goals = SSdepartment_goals
 
-		TEST_ASSERT(!goals.is_valid_brig_completion(4 MINUTES, 4 MINUTES), "A four-minute sentence must not pass at four minutes")
-		TEST_ASSERT(goals.is_valid_brig_completion(4 MINUTES, 5 MINUTES), "A four-minute sentence may pass after five actual minutes")
-		TEST_ASSERT(!goals.is_valid_brig_completion(10 MINUTES, 4 MINUTES), "Less than half of a ten-minute sentence must not pass")
-		TEST_ASSERT(goals.is_valid_brig_completion(10 MINUTES, 5 MINUTES), "Exactly half of a ten-minute sentence must pass")
-		TEST_ASSERT(!goals.is_valid_brig_completion(20 MINUTES, 9 MINUTES), "Nine minutes of a twenty-minute sentence must not pass")
-		TEST_ASSERT(goals.is_valid_brig_completion(20 MINUTES, 10 MINUTES), "Exactly half of a twenty-minute sentence must pass")
-		TEST_ASSERT(goals.is_valid_brig_completion(20 MINUTES, 15 MINUTES), "Fifteen minutes must pass a twenty-minute sentence")
-		TEST_ASSERT(!goals.is_valid_brig_completion(0, 10 MINUTES), "An unknown initial sentence must not pass")
-		TEST_ASSERT(!goals.is_valid_brig_completion(10 MINUTES, 0), "Unknown actual time must not pass")
+		TEST_ASSERT(!goals.is_valid_brig_completion(4 MINUTES, 4 MINUTES, 4 MINUTES), "A four-minute initial sentence must not qualify")
+		TEST_ASSERT(!goals.is_valid_brig_completion(9 MINUTES, 9 MINUTES, 9 MINUTES), "A nine-minute initial sentence must not qualify")
+		TEST_ASSERT(goals.is_valid_brig_completion(10 MINUTES, 10 MINUTES, 10 MINUTES), "A complete ten-minute sentence must qualify")
+		TEST_ASSERT(goals.is_valid_brig_completion(15 MINUTES, 15 MINUTES, 15 MINUTES), "A complete fifteen-minute sentence must qualify")
+		TEST_ASSERT(!goals.is_valid_brig_completion(20 MINUTES, 20 MINUTES, 19 MINUTES), "One minute short must not qualify")
+		TEST_ASSERT(!goals.is_valid_brig_completion(20 MINUTES, 20 MINUTES, 10 MINUTES), "Half of a twenty-minute sentence must not qualify")
+		TEST_ASSERT(goals.is_valid_brig_completion(20 MINUTES, 25 MINUTES, 25 MINUTES), "A fully served extended sentence must qualify")
+		TEST_ASSERT(!goals.is_valid_brig_completion(5 MINUTES, 15 MINUTES, 15 MINUTES), "Extending a short initial sentence must not qualify")
+		TEST_ASSERT(!goals.is_valid_brig_completion(0, 10 MINUTES, 10 MINUTES), "An unknown initial sentence must not qualify")
+		TEST_ASSERT(!goals.is_valid_brig_completion(10 MINUTES, 10 MINUTES, 0), "Unknown actual time must not qualify")
 
 /datum/unit_test/department_goals_progress_cap
 	Run()
@@ -32,14 +33,15 @@
 	Run()
 		var/obj/machinery/door_timer/timer = new()
 		timer.department_goal_initial_sentence = 20 MINUTES
+		timer.department_goal_current_sentence = 25 MINUTES
 		timer.department_goal_accumulated_time = 8 MINUTES
 		timer.department_goal_remaining_time = 12 MINUTES
 		timer.department_goal_interval_start = world.time - 3 MINUTES
 		timer.close_department_goal_interval()
-		timer.department_goal_remaining_time = max(0, timer.department_goal_initial_sentence - timer.department_goal_accumulated_time)
+		timer.department_goal_remaining_time = max(0, timer.department_goal_current_sentence - timer.department_goal_accumulated_time)
 
 		TEST_ASSERT_EQUAL(timer.department_goal_accumulated_time, 11 MINUTES, "Repeated intervals must accumulate without double-counting")
-		TEST_ASSERT_EQUAL(timer.department_goal_remaining_time, 9 MINUTES, "Remaining time must be initial sentence minus accumulated actual time")
+		TEST_ASSERT_EQUAL(timer.department_goal_remaining_time, 14 MINUTES, "Remaining time must include sentence extensions")
 		qdel(timer)
 
 /datum/unit_test/department_goals_mind_binding
