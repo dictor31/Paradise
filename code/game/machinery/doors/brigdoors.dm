@@ -249,7 +249,11 @@
 		department_goal_prisoner = null
 		department_goal_prisoner_area = null
 		department_goal_prisoner_mind_uid = null
+		department_goal_initial_sentence = null
+		department_goal_current_sentence = 0
+		department_goal_accumulated_time = 0
 		department_goal_remaining_time = 0
+		department_goal_sentence_round_start = null
 
 /// Handles prisoner movement and stops active counting outside the controlled area.
 /obj/machinery/door_timer/proc/on_department_goal_prisoner_moved(datum/source, atom/old_loc, movement_dir, forced, old_locs, momentum_change)
