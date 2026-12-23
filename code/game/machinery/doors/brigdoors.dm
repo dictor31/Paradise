@@ -337,6 +337,10 @@
 
 // Closes and locks doors, power check
 /obj/machinery/door_timer/proc/timer_start()
+	// A running or paused sentence must be manually cleared before assigning another prisoner.
+	if(timing || department_goal_initial_sentence)
+		return FALSE
+
 	// Validate the selected prisoner and sentence before touching any machinery.
 	if(stat & (NOPOWER|BROKEN))
 		return FALSE
@@ -551,6 +555,7 @@
 	data["time_set"] = seconds_to_clock(timetoset / 10)
 	data["time_left"] = seconds_to_clock(timeleft())
 	data["timing"] = timing
+	data["sentence_active"] = timing || department_goal_initial_sentence
 	data["isAllowed"] = allowed(user)
 	data["prisoner_name"] = prisoner_name
 	data["prisoner_charge"] = prisoner_charge
@@ -573,6 +578,8 @@
 	. = TRUE
 	switch(action)
 		if("prisoner_name")
+			if(timing || department_goal_initial_sentence)
+				return FALSE
 			if(params["prisoner_name"])
 				prisoner_name = params["prisoner_name"]
 			else
@@ -587,16 +594,22 @@
 				else
 					prisoner_hasrecord = FALSE
 		if("prisoner_charge")
+			if(timing || department_goal_initial_sentence)
+				return FALSE
 			var/new_charge = tgui_input_text(usr, "Prisoner Charge:", name, prisoner_charge)
 			if(isnull(new_charge))
 				return
 			prisoner_charge = new_charge
 		if("prisoner_time")
+			if(timing || department_goal_initial_sentence)
+				return FALSE
 			var/new_time = tgui_input_number(usr, "Prisoner Time (in minutes):", name, prisoner_time, PERMABRIG_TIME)
 			if(isnull(new_time))
 				return
 			prisoner_time = new_time
 		if("start")
+			if(timing || department_goal_initial_sentence)
+				return FALSE
 			if(!prisoner_name || !prisoner_charge || !prisoner_time)
 				return FALSE
 			timeset(prisoner_time * 60)
@@ -606,7 +619,7 @@
 			prisoner_charge = null
 			timer_start()
 		if("add_timer")
-			if(timing)
+			if(timing || department_goal_initial_sentence)
 				var/add_reason = tgui_input_text(usr, "Reason:", name, "", max_length = MAX_MESSAGE_LEN)
 				if(!add_reason)
 					to_chat(usr, span_warning("Must specify the reason!"))
@@ -641,12 +654,14 @@
 				. = FALSE
 
 		if("restart_timer")
-			if(timing)
+			if(timing || department_goal_initial_sentence)
 				var/reset_reason = tgui_input_text(usr, "Reason for resetting timer:", name)
 				if(!reset_reason)
 					to_chat(usr, span_warning("Cancelled reset: reason field is required."))
 					return FALSE
 				releasetime = world.timeofday + timetoset
+				if(!timing)
+					department_goal_remaining_time = timetoset
 				var/resettext = isobserver(usr) ? "for: [reset_reason]." : "by [usr.name] for: [reset_reason]."
 				radio_announce("Prisoner [occupant] had their timer reset [resettext]", name, SEC_FREQ, src)
 				notify_prisoner("Your brig timer has been reset for: '[reset_reason]'.")
