@@ -73,6 +73,7 @@
 	department_goal_prisoner_mind_uid = null
 	department_goal_remaining_time = 0
 	department_goal_initial_sentence = null
+	department_goal_current_sentence = 0
 	department_goal_accumulated_time = 0
 	department_goal_interval_start = null
 	department_goal_sentence_round_start = null
@@ -342,8 +343,10 @@
 			radio_announce("Заключённый должен находиться в своей камере, чтобы запустить таймер.", name, SEC_FREQ, src)
 			return FALSE
 
-	if(!printed && !print_report())
-		return FALSE
+	if(!printed)
+		if(!print_report())
+			return FALSE
+		printed = TRUE
 
 	if(is_round_live)
 		if(department_goal_prisoner && department_goal_prisoner != human)
@@ -596,7 +599,7 @@
 					to_chat(usr, span_warning("Must specify the number!"))
 					return FALSE
 				prisoner_time_add = prisoner_time_add MINUTES
-				if(timetoset + prisoner_time_add >= PERMABRIG_TIME MINUTES)
+				if(department_goal_current_sentence + prisoner_time_add >= PERMABRIG_TIME MINUTES)
 					notify_prisoner("Timer is exceeding 60 minutes. Please, transfer the prisoner to the Permabrig!")
 					return FALSE
 				if(!department_goal_initial_sentence)
