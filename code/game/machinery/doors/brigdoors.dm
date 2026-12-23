@@ -274,7 +274,7 @@
 			return PROCESS_KILL
 		if(timeleft() <= 0)
 			radio_announce("Timer has expired. Releasing prisoner.", name, SEC_FREQ, src)
-			timer_end() // open doors, reset timer, clear status screen
+			timer_end(TRUE) // natural expiry: open doors, reset timer, and evaluate completion
 			occupant = CELL_NONE
 			return PROCESS_KILL
 		update_display()
@@ -392,8 +392,8 @@
 	return TRUE
 
 // Opens and unlocks doors, power check
-/obj/machinery/door_timer/proc/timer_end(automatic_escape = FALSE)
-	if(!timing && !automatic_escape)
+/obj/machinery/door_timer/proc/timer_end(natural_completion = FALSE)
+	if(!timing)
 		return FALSE
 	timing = FALSE
 	update_display()
@@ -401,17 +401,17 @@
 	if(stat & (NOPOWER|BROKEN))
 		return FALSE
 
-	// Send the completed sentence snapshot before resetting it.
 	var/mob/living/carbon/human/human = department_goal_prisoner
 	if(!human)
 		human = find_prisoner()
-	if(human && !automatic_escape)
+	if(human)
 		close_department_goal_interval()
 		var/actual_sentence_time = department_goal_accumulated_time
 		SEND_SIGNAL(human, COMSIG_DOOR_TIMER_FINISH, crimes, prisoner_time, department_goal_initial_sentence, actual_sentence_time)
-		SSdepartment_goals?.on_brig_timer_finished(human, department_goal_initial_sentence, actual_sentence_time, department_goal_sentence_round_start)
+		if(natural_completion)
+			SSdepartment_goals?.on_brig_timer_finished(human, department_goal_initial_sentence, department_goal_current_sentence, actual_sentence_time, department_goal_sentence_round_start)
 
-	// Reset vars
+	// Reset vars after every manual or natural stop; only natural completion awards progress.
 	occupant = CELL_NONE
 	crimes = CELL_NONE
 	time = 0
@@ -421,6 +421,7 @@
 	printed = FALSE
 	prisoner_time = null
 	department_goal_initial_sentence = null
+	department_goal_current_sentence = 0
 	department_goal_accumulated_time = 0
 	department_goal_interval_start = null
 	department_goal_exit_notified = FALSE
@@ -429,7 +430,6 @@
 		UnregisterSignal(department_goal_prisoner, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING))
 	department_goal_prisoner = null
 	department_goal_prisoner_area = null
-
 	department_goal_prisoner_mind_uid = null
 	department_goal_remaining_time = 0
 	if(prisoner)
@@ -444,9 +444,7 @@
 		INVOKE_ASYNC(door, TYPE_PROC_REF(/obj/machinery/door/window/brigdoor, open))
 
 	for(var/obj/structure/closet/secure_closet/brig/closet in targets)
-		if(closet.broken)
-			continue
-		if(closet.opened)
+		if(closet.broken || closet.opened)
 			continue
 		closet.locked = FALSE
 		closet.update_icon()
@@ -604,8 +602,9 @@
 				timetoset = timetoset + prisoner_time_add
 				releasetime = releasetime + prisoner_time_add
 				department_goal_initial_sentence = old_initial_sentence
-				if(department_goal_remaining_time)
-					department_goal_remaining_time += prisoner_time_add
+				department_goal_current_sentence += prisoner_time_add
+				department_goal_remaining_time += prisoner_time_add
+				if(!timing)
 					timetoset = department_goal_remaining_time
 					releasetime = world.timeofday + timetoset
 				var/addtext = isobserver(usr) ? "for: [add_reason]." : "by [usr.name] for: [add_reason]"
