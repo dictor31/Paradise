@@ -15,6 +15,36 @@
 	name = "Brig"
 	icon_state = "brig"
 
+/area/station/security/brig/department_goal_cell_1
+	name = "Brig Cell 1 - Department Goal Zone"
+	icon_state = "brig"
+	can_get_auto_cryod = FALSE
+
+/area/station/security/brig/department_goal_cell_2
+	name = "Brig Cell 2 - Department Goal Zone"
+	icon_state = "brig"
+	can_get_auto_cryod = FALSE
+
+/area/station/security/brig/department_goal_cell_3
+	name = "Brig Cell 3 - Department Goal Zone"
+	icon_state = "brig"
+	can_get_auto_cryod = FALSE
+
+/area/station/security/brig/department_goal_cell_4
+	name = "Brig Cell 4 - Department Goal Zone"
+	icon_state = "brig"
+	can_get_auto_cryod = FALSE
+
+/area/station/security/brig/department_goal_cell_5
+	name = "Brig Cell 5 - Department Goal Zone"
+	icon_state = "brig"
+	can_get_auto_cryod = FALSE
+
+/area/station/security/brig/department_goal_cell_6
+	name = "Brig Cell 6 - Department Goal Zone"
+	icon_state = "brig"
+	can_get_auto_cryod = FALSE
+
 /area/station/security/brig/prison_break()
 	for(var/obj/structure/closet/secure_closet/brig/temp_closet in src)
 		temp_closet.locked = 0
