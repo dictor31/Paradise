@@ -1,5 +1,5 @@
 #define DEPARTMENT_GOAL_SECURITY_TARGET 10
-#define DEPARTMENT_GOAL_MINIMUM_BRIG_TIME (5 MINUTES)
+#define DEPARTMENT_GOAL_MINIMUM_INITIAL_BRIG_TIME (10 MINUTES)
 
 /// Manages independent department goals for the current round.
 SUBSYSTEM_DEF(department_goals)
@@ -132,18 +132,19 @@ SUBSYSTEM_DEF(department_goals)
 	if(!mind_uid)
 		return FALSE
 	for(var/datum/department_goal/goal in active_goals)
-		if(goal.on_timer_finished(prisoner_mind, mind_uid, initial_sentence_deciseconds, actual_time_deciseconds))
+		if(goal.on_timer_finished(prisoner_mind, mind_uid, initial_sentence_deciseconds, current_sentence_deciseconds, actual_time_deciseconds))
 			return TRUE
 	return FALSE
 
 /// Pure brig-sentence rule shared by the live handler and unit tests.
-/datum/controller/subsystem/department_goals/proc/is_valid_brig_completion(initial_sentence_deciseconds, actual_time_deciseconds)
-	if(!initial_sentence_deciseconds || initial_sentence_deciseconds <= 0)
+/datum/controller/subsystem/department_goals/proc/is_valid_brig_completion(initial_sentence_deciseconds, current_sentence_deciseconds, actual_time_deciseconds)
+	if(!initial_sentence_deciseconds || initial_sentence_deciseconds < DEPARTMENT_GOAL_MINIMUM_INITIAL_BRIG_TIME)
 		return FALSE
-	if(!actual_time_deciseconds || actual_time_deciseconds <= 0)
+	if(!current_sentence_deciseconds || current_sentence_deciseconds < initial_sentence_deciseconds)
 		return FALSE
-	var/required_time = max(initial_sentence_deciseconds / 2, DEPARTMENT_GOAL_MINIMUM_BRIG_TIME)
-	return actual_time_deciseconds >= required_time
+	if(!actual_time_deciseconds || actual_time_deciseconds < current_sentence_deciseconds)
+		return FALSE
+	return TRUE
 
 /datum/controller/subsystem/department_goals/proc/get_security_goal()
 	for(var/datum/department_goal/security_safety/goal in active_goals)
@@ -159,12 +160,12 @@ SUBSYSTEM_DEF(department_goals)
 /datum/department_goal/security_safety/proc/on_round_start_assigned()
 	return
 
-/datum/department_goal/security_safety/on_timer_finished(datum/mind/prisoner_mind, mind_uid, initial_sentence_deciseconds, actual_time_deciseconds)
+/datum/department_goal/security_safety/on_timer_finished(datum/mind/prisoner_mind, mind_uid, initial_sentence_deciseconds, current_sentence_deciseconds, actual_time_deciseconds)
 	if(!prisoner_mind || !mind_uid)
 		return FALSE
 	if(!initial_sentence_deciseconds || !actual_time_deciseconds)
 		return FALSE
-	if(!SSdepartment_goals.is_valid_brig_completion(initial_sentence_deciseconds, actual_time_deciseconds))
+	if(!SSdepartment_goals.is_valid_brig_completion(initial_sentence_deciseconds, current_sentence_deciseconds, actual_time_deciseconds))
 		return FALSE
 	if(!record_completion(mind_uid))
 		return FALSE
@@ -180,4 +181,4 @@ SUBSYSTEM_DEF(department_goals)
 	SSdepartment_goals.send_hos_message("Ведомственная цель Службы безопасности — [progress]/[target]. Цель выполнена.")
 
 #undef DEPARTMENT_GOAL_SECURITY_TARGET
-#undef DEPARTMENT_GOAL_MINIMUM_BRIG_TIME
+#undef DEPARTMENT_GOAL_MINIMUM_INITIAL_BRIG_TIME
