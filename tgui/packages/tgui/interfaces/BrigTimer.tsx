@@ -13,6 +13,7 @@ type BrigTimerData = {
   nameText: ReactNode | string;
   occupant: string;
   timing: boolean;
+  sentence_active: boolean;
   prisoner_hasrec: boolean;
   prisoner_name: string;
   cell_id: string;
@@ -29,7 +30,7 @@ type BrigTimerData = {
 export const BrigTimer = (props: unknown) => {
   const { act, data } = useBackend<BrigTimerData>();
   data.nameText = data.occupant;
-  if (data.timing) {
+  if (data.sentence_active) {
     if (data.prisoner_hasrec) {
       data.nameText = <Box color="green">{data.occupant}</Box>;
     } else {
@@ -48,7 +49,7 @@ export const BrigTimer = (props: unknown) => {
     nameOptions.push(data.spns[i]);
   }
   return (
-    <Window width={500} height={!data.timing ? 405 : 245}>
+    <Window width={500} height={!data.sentence_active ? 405 : 245}>
       <Window.Content>
         <Section title="Cell Information">
           <LabeledList>
@@ -76,21 +77,21 @@ export const BrigTimer = (props: unknown) => {
               </Button>
               <Button
                 icon="angle-up"
-                disabled={!data.timing || !data.isAllowed}
+                disabled={!data.sentence_active || !data.isAllowed}
                 onClick={() => act('add_timer')}
               >
                 Add Timer
               </Button>
               <Button
                 icon="sync"
-                disabled={!data.timing || !data.isAllowed}
+                disabled={!data.sentence_active || !data.isAllowed}
                 onClick={() => act('restart_timer')}
               >
                 Reset Timer
               </Button>
               <Button
                 icon="eject"
-                disabled={!data.timing || !data.isAllowed}
+                disabled={!data.sentence_active || !data.isAllowed}
                 onClick={() => act('stop')}
               >
                 Release Prisoner
@@ -98,7 +99,7 @@ export const BrigTimer = (props: unknown) => {
             </LabeledList.Item>
           </LabeledList>
         </Section>
-        {!data.timing && (
+        {!data.sentence_active && (
           <Section title="New Prisoner">
             <LabeledList>
               <LabeledList.Item label="Prisoner Name">
