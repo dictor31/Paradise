@@ -356,7 +356,7 @@
 	dir = 5;
 	icon_state = "red"
 	},
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_3)
 "afs" = (
 /obj/structure/chair/office/light{
 	dir = 1
@@ -5129,7 +5129,7 @@
 	},
 /obj/structure/cable,
 /turf/simulated/floor/plasteel,
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_4)
 "beG" = (
 /obj/structure/disposalpipe/segment{
 	dir = 4
@@ -12869,6 +12869,13 @@
 /obj/effect/turf_decal/delivery/hollow,
 /turf/simulated/floor/plasteel,
 /area/station/engineering/gravity_generator)
+"cRD" = (
+/obj/machinery/computer/arcade,
+/obj/structure/cable,
+/turf/simulated/floor/plasteel{
+	icon_state = "bcarpet05"
+	},
+/area/station/security/brig/department_goal_cell_2)
 "cRF" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/machinery/atmospherics/pipe/simple/hidden/supply{
@@ -17118,7 +17125,7 @@
 	},
 /obj/structure/cable,
 /turf/simulated/floor/plasteel,
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_3)
 "dPD" = (
 /obj/structure/disposalpipe/segment{
 	dir = 6
@@ -23953,7 +23960,7 @@
 	dir = 4;
 	icon_state = "redcorner"
 	},
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_2)
 "fiU" = (
 /obj/machinery/door/window/brigdoor{
 	dir = 1;
@@ -23999,7 +24006,7 @@
 	},
 /obj/item/radio/intercom/locked/prison/directional/north,
 /turf/simulated/floor/plasteel,
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_5)
 "fjR" = (
 /obj/structure/closet/walllocker/emerglocker/directional/east,
 /turf/simulated/floor/plasteel{
@@ -30424,7 +30431,7 @@
 	dir = 4;
 	icon_state = "redcorner"
 	},
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_1)
 "gBr" = (
 /obj/structure/chair/office/dark{
 	dir = 8
@@ -36196,7 +36203,7 @@
 /obj/item/book/manual/security_space_law,
 /obj/structure/cable,
 /turf/simulated/floor/plasteel,
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_5)
 "hNp" = (
 /turf/simulated/floor/plasteel{
 	dir = 8;
@@ -37333,7 +37340,7 @@
 /turf/simulated/floor/plasteel{
 	icon_state = "bcarpet05"
 	},
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_2)
 "hZu" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/girder,
@@ -45497,7 +45504,7 @@
 /turf/simulated/floor/plasteel{
 	icon_state = "red"
 	},
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_4)
 "jNs" = (
 /obj/machinery/atmospherics/pipe/manifold/visible{
 	dir = 4
@@ -50374,7 +50381,7 @@
 /turf/simulated/floor/plasteel{
 	icon_state = "redcorner"
 	},
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_2)
 "kKv" = (
 /obj/item/twohanded/required/kirbyplants,
 /obj/machinery/light,
@@ -53093,7 +53100,7 @@
 /turf/simulated/floor/plasteel{
 	icon_state = "bcarpet05"
 	},
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_1)
 "lmR" = (
 /obj/structure/table/reinforced,
 /obj/item/disk/tech_disk{
@@ -55138,7 +55145,7 @@
 	dir = 4;
 	icon_state = "red"
 	},
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_3)
 "lJB" = (
 /obj/structure/cable,
 /obj/machinery/atmospherics/pipe/simple/hidden/supply{
@@ -56663,7 +56670,7 @@
 	},
 /obj/structure/cable,
 /turf/simulated/floor/plasteel,
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_5)
 "lXI" = (
 /obj/machinery/light{
 	dir = 4
@@ -57185,7 +57192,7 @@
 	dir = 9;
 	icon_state = "red"
 	},
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_3)
 "mdb" = (
 /obj/structure/sign/poster/official/build{
 	pixel_y = -32
@@ -59956,7 +59963,7 @@
 /turf/simulated/floor/plasteel{
 	icon_state = "bcarpet05"
 	},
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_1)
 "mGH" = (
 /obj/machinery/light/directional/south,
 /obj/machinery/nuclear_rod_fabricator,
@@ -63688,7 +63695,7 @@
 	},
 /obj/structure/cable,
 /turf/simulated/floor/plasteel,
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_5)
 "nwp" = (
 /obj/machinery/atmospherics/pipe/simple/hidden/supply{
 	dir = 4
@@ -65911,7 +65918,7 @@
 /turf/simulated/floor/plasteel{
 	icon_state = "bcarpet05"
 	},
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_1)
 "nVU" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/machinery/newscaster/directional/north,
@@ -67715,7 +67722,7 @@
 	dir = 1;
 	icon_state = "red"
 	},
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_3)
 "oou" = (
 /obj/structure/cable,
 /obj/structure/table/reinforced,
@@ -69586,7 +69593,7 @@
 /turf/simulated/floor/plasteel{
 	icon_state = "bcarpet05"
 	},
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_2)
 "oJN" = (
 /obj/effect/turf_decal/stripes/line,
 /obj/machinery/atmospherics/pipe/manifold/visible/cyan{
@@ -73185,7 +73192,7 @@
 	dir = 10;
 	icon_state = "red"
 	},
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_4)
 "pvi" = (
 /obj/structure/cable,
 /obj/structure/disposalpipe/segment{
@@ -82836,7 +82843,7 @@
 	dir = 8;
 	icon_state = "red"
 	},
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_4)
 "rqN" = (
 /obj/structure/window/reinforced{
 	dir = 1
@@ -92310,7 +92317,7 @@
 /turf/simulated/floor/plasteel{
 	icon_state = "bcarpet05"
 	},
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_2)
 "tgn" = (
 /turf/simulated/wall/r_wall/rust,
 /area/station/engineering/storage/secure)
@@ -95112,7 +95119,7 @@
 	dir = 6;
 	icon_state = "red"
 	},
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_4)
 "tJG" = (
 /obj/machinery/atmospherics/pipe/simple/hidden/supply{
 	dir = 4
@@ -98569,7 +98576,7 @@
 	},
 /obj/machinery/newscaster/directional/north,
 /turf/simulated/floor/plasteel,
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_5)
 "uxz" = (
 /obj/machinery/door/firedoor,
 /obj/structure/disposalpipe/segment,
@@ -98727,7 +98734,7 @@
 /turf/simulated/floor/plasteel{
 	icon_state = "bcarpet05"
 	},
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_1)
 "uyk" = (
 /obj/machinery/camera{
 	c_tag = "Locker Room West";
@@ -103972,7 +103979,7 @@
 /turf/simulated/floor/plasteel{
 	icon_state = "redcorner"
 	},
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_1)
 "vFc" = (
 /obj/machinery/door/firedoor,
 /obj/structure/table/reinforced,
@@ -106718,7 +106725,7 @@
 	dir = 4;
 	icon_state = "red"
 	},
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_4)
 "wiu" = (
 /obj/structure/dispenser/oxygen,
 /turf/simulated/floor/plasteel,
@@ -108937,7 +108944,7 @@
 	name = "Cell 5 Locker"
 	},
 /turf/simulated/floor/plasteel,
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_5)
 "wFq" = (
 /obj/structure/cable,
 /obj/machinery/atmospherics/pipe/simple/hidden/scrubbers,
@@ -113441,7 +113448,7 @@
 	dir = 8;
 	icon_state = "red"
 	},
-/area/station/security/prison/cell_block/secondary)
+/area/station/security/brig/department_goal_cell_3)
 "xAQ" = (
 /obj/structure/chair/office/dark{
 	dir = 4
@@ -162563,7 +162570,7 @@ aGN
 rqo
 vrF
 aGN
-lmO
+cRD
 hZr
 atX
 bPh
