@@ -7,6 +7,10 @@ SUBSYSTEM_DEF(department_goals)
 	ss_flags = SS_NO_FIRE
 	var/list/datum/department_goal/active_goals = list()
 	var/initialized_this_round = FALSE
+	var/initial_fax_delivered = FALSE
+	var/initial_fax_delivery_started = FALSE
+	var/initial_fax_attempts = 0
+	var/const/INITIAL_FAX_MAX_ATTEMPTS = 10
 
 /datum/controller/subsystem/department_goals/Initialize()
 	RegisterSignal(SSticker, COMSIG_TICKER_ROUND_STARTING, PROC_REF(on_round_start))
@@ -17,6 +21,9 @@ SUBSYSTEM_DEF(department_goals)
 	SIGNAL_HANDLER
 	if(new_state == GAME_STATE_PREGAME)
 		initialized_this_round = FALSE
+		initial_fax_delivered = FALSE
+		initial_fax_delivery_started = FALSE
+		initial_fax_attempts = 0
 		for(var/datum/department_goal/goal in active_goals)
 			qdel(goal)
 		active_goals.Cut()
@@ -29,6 +36,70 @@ SUBSYSTEM_DEF(department_goals)
 	var/datum/department_goal/security_safety/security_goal = new()
 	active_goals += security_goal
 	security_goal.on_round_start_assigned()
+	send_initial_security_goal_fax()
+
+/// Creates and delivers the physical initial assignment once per round.
+/datum/controller/subsystem/department_goals/proc/send_initial_security_goal_fax()
+	if(initial_fax_delivered || initial_fax_delivery_started)
+		return
+	initial_fax_delivery_started = TRUE
+	try_deliver_initial_security_goal_fax()
+
+/datum/controller/subsystem/department_goals/proc/try_deliver_initial_security_goal_fax()
+	if(initial_fax_delivered)
+		return
+	initial_fax_attempts++
+
+	var/obj/machinery/photocopier/faxmachine/target_fax
+	for(var/obj/machinery/photocopier/faxmachine/fax as anything in GLOB.allfaxes)
+		if(fax.department == "Head of Security's Office")
+			target_fax = fax
+			break
+
+	if(!target_fax)
+		if(initial_fax_attempts >= INITIAL_FAX_MAX_ATTEMPTS)
+			initial_fax_delivery_started = FALSE
+			log_world("Department Goals: Head of Security fax not found after [INITIAL_FAX_MAX_ATTEMPTS] attempts.")
+			return
+		addtimer(CALLBACK(src, PROC_REF(try_deliver_initial_security_goal_fax)), 2 SECONDS, TIMER_STOPPABLE)
+		return
+
+	if(target_fax.stat & (BROKEN|NOPOWER))
+		if(initial_fax_attempts >= INITIAL_FAX_MAX_ATTEMPTS)
+			initial_fax_delivery_started = FALSE
+			log_world("Department Goals: Head of Security fax unavailable after [INITIAL_FAX_MAX_ATTEMPTS] attempts.")
+			return
+		addtimer(CALLBACK(src, PROC_REF(try_deliver_initial_security_goal_fax)), 2 SECONDS, TIMER_STOPPABLE)
+		return
+
+	INVOKE_ASYNC(src, PROC_REF(deliver_initial_security_goal_fax_async), target_fax.UID())
+
+/datum/controller/subsystem/department_goals/proc/deliver_initial_security_goal_fax_async(fax_uid)
+	var/obj/machinery/photocopier/faxmachine/target_fax = locateUID(fax_uid)
+	if(!target_fax || QDELETED(target_fax))
+		if(initial_fax_attempts >= INITIAL_FAX_MAX_ATTEMPTS)
+			initial_fax_delivery_started = FALSE
+			log_world("Department Goals: Head of Security fax disappeared during delivery.")
+			return
+		addtimer(CALLBACK(src, PROC_REF(try_deliver_initial_security_goal_fax)), 2 SECONDS, TIMER_STOPPABLE)
+		return
+
+	var/obj/item/paper/assignment = new()
+	assignment.name = "Обеспечить безопасность станции"
+	assignment.info = "<center><b>Отправитель: Central Command</b></center><br><hr><br>За текущую смену Служба безопасности должна добиться того, чтобы не менее 10 заключённых полностью отбыли назначенное им наказание.<br><br>Прогресс выполнения учитывается автоматически системой ведомственных целей.<br><br><b>Текущий прогресс: 0/10</b>"
+
+	if(!target_fax.receivefax(assignment))
+		qdel(assignment)
+		if(initial_fax_attempts < INITIAL_FAX_MAX_ATTEMPTS)
+			addtimer(CALLBACK(src, PROC_REF(try_deliver_initial_security_goal_fax)), 2 SECONDS, TIMER_STOPPABLE)
+		else
+			initial_fax_delivery_started = FALSE
+			log_world("Department Goals: failed to deliver initial security goal fax.")
+		return
+
+	initial_fax_delivered = TRUE
+	initial_fax_delivery_started = FALSE
+	qdel(assignment)
 
 /// Finds the living Head of Security and sends a Central Command-style priority message to their headset.
 /datum/controller/subsystem/department_goals/proc/send_hos_message(message)
@@ -42,6 +113,23 @@ SUBSYSTEM_DEF(department_goals)
 		to_chat(head, span_specialnotice("Incoming priority transmission from Central Command. Message as follows: [message]"), confidential = TRUE)
 		SEND_SOUND(head, sound('sound/effects/headset_message.ogg'))
 		return TRUE
+	return FALSE
+
+/// Handles a normal or manual brig timer completion reported by the timer subsystem.
+/datum/controller/subsystem/department_goals/proc/on_brig_timer_finished(mob/living/carbon/human/prisoner, initial_sentence_deciseconds, actual_time_deciseconds, sentence_round_start)
+	if(!istype(prisoner) || !prisoner.mind)
+		return FALSE
+	if(!SSticker?.time_game_started || !sentence_round_start)
+		return FALSE
+	if(sentence_round_start != SSticker.time_game_started)
+		return FALSE
+	var/datum/mind/prisoner_mind = prisoner.mind
+	var/mind_uid = prisoner_mind.UID()
+	if(!mind_uid)
+		return FALSE
+	for(var/datum/department_goal/goal in active_goals)
+		if(goal.on_timer_finished(prisoner_mind, mind_uid, initial_sentence_deciseconds, actual_time_deciseconds))
+			return TRUE
 	return FALSE
 
 /// Pure brig-sentence rule shared by the live handler and unit tests.
@@ -65,19 +153,16 @@ SUBSYSTEM_DEF(department_goals)
 	var/list/registered_prisoners = list()
 
 /datum/department_goal/security_safety/proc/on_round_start_assigned()
-	SSdepartment_goals.send_hos_message("Ведомственная цель Службы безопасности — 0/[target]. [name]. [description].")
+	return
 
-/datum/department_goal/security_safety/proc/on_timer_finish(mob/living/carbon/human/prisoner, crimes, duration_min, initial_sentence_deciseconds, actual_time_deciseconds)
-	if(!istype(prisoner) || !prisoner.mind)
-		return FALSE
-	if(!prisoner.ckey)
+/datum/department_goal/security_safety/on_timer_finished(datum/mind/prisoner_mind, mind_uid, initial_sentence_deciseconds, actual_time_deciseconds)
+	if(!prisoner_mind || !mind_uid)
 		return FALSE
 	if(!initial_sentence_deciseconds || !actual_time_deciseconds)
 		return FALSE
 	if(!SSdepartment_goals.is_valid_brig_completion(initial_sentence_deciseconds, actual_time_deciseconds))
 		return FALSE
-	var/subject_uid = prisoner.UID()
-	if(!record_completion(subject_uid))
+	if(!record_completion(mind_uid))
 		return FALSE
 	on_progress()
 	if(completed)

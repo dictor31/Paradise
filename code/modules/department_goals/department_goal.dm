@@ -23,6 +23,10 @@
 	completed = progress >= target
 	return TRUE
 
+/// Handles a correctly completed brig timer for this department goal.
+/datum/department_goal/proc/on_timer_finished(datum/mind/prisoner_mind, mind_uid, initial_sentence_deciseconds, actual_time_deciseconds)
+	return FALSE
+
 /// Called after a successful progress update.
 /datum/department_goal/proc/on_progress()
 	return

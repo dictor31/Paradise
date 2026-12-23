@@ -36,10 +36,20 @@
 	var/prisoner_time
 	var/prisoner_hasrecord = FALSE
 	var/prisoner_time_add
-	/// Initial sentence in deciseconds; used by department goals to enforce sentence completion.
+	/// Initial sentence in deciseconds. It never changes with sentence shortening or extension.
 	var/department_goal_initial_sentence
-	/// world.time when this timer started; used to calculate actual time in brig.
-	var/department_goal_start_time
+	/// Accumulated time the selected prisoner actually spent in the controlled cell.
+	var/department_goal_accumulated_time = 0
+	/// world.time at which the current active interval began.
+	var/department_goal_interval_start = null
+	/// The prisoner selected for this timer. This is a direct weak lifecycle link, not an identifier.
+	var/mob/living/carbon/human/department_goal_prisoner
+	/// The cell occupied while the timer is active.
+	var/area/department_goal_prisoner_area
+	/// Prevent repeated exit notifications for one active interval.
+	var/department_goal_exit_notified = FALSE
+	/// Round start time captured when this sentence is first started.
+	var/department_goal_sentence_round_start
 
 /obj/machinery/door_timer/Initialize(mapload)
 	. = ..()
@@ -48,6 +58,15 @@
 
 /obj/machinery/door_timer/Destroy()
 	targets.Cut()
+	if(department_goal_prisoner)
+		UnregisterSignal(department_goal_prisoner, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING))
+	close_department_goal_interval()
+	department_goal_prisoner = null
+	department_goal_prisoner_area = null
+	department_goal_initial_sentence = null
+	department_goal_accumulated_time = 0
+	department_goal_interval_start = null
+	department_goal_sentence_round_start = null
 	prisoner = null
 	GLOB.celltimers_list -= src
 	return ..()
@@ -150,6 +169,67 @@
 			return human
 	return null
 
+/// Starts a fresh active interval for department-goal accounting.
+/obj/machinery/door_timer/proc/start_department_goal_interval()
+	if(!department_goal_prisoner)
+		return FALSE
+	if(!SSticker || world.time < SSticker.time_game_started)
+		return FALSE
+	department_goal_interval_start = world.time
+	department_goal_exit_notified = FALSE
+	return TRUE
+
+/// Adds elapsed time from the current interval and closes it.
+/obj/machinery/door_timer/proc/close_department_goal_interval()
+	if(department_goal_interval_start)
+		var/elapsed = world.time - department_goal_interval_start
+		if(elapsed > 0)
+			department_goal_accumulated_time += elapsed
+	department_goal_interval_start = null
+
+/// Returns whether the selected prisoner is in this timer's controlled area.
+/obj/machinery/door_timer/proc/is_department_goal_prisoner_in_cell()
+	if(!department_goal_prisoner || QDELETED(department_goal_prisoner))
+		return FALSE
+	if(!department_goal_prisoner_area)
+		return FALSE
+	return get_area(department_goal_prisoner) == department_goal_prisoner_area
+
+/// Stops the timer after the prisoner leaves the controlled cell. This is not a sentence completion.
+/obj/machinery/door_timer/proc/stop_department_goal_timer_for_escape()
+	if(!timing)
+		return FALSE
+	close_department_goal_interval()
+	timing = FALSE
+	update_display()
+	if(!department_goal_exit_notified)
+		department_goal_exit_notified = TRUE
+		var/prisoner_name = department_goal_prisoner?.real_name
+		if(prisoner_name)
+			radio_announce("Заключённый [prisoner_name] покинул камеру. Таймер отсидки остановлен.", name, SEC_FREQ, src)
+		else
+			radio_announce("Заключённый покинул камеру. Таймер отсидки остановлен.", name, SEC_FREQ, src)
+	return TRUE
+
+/// Clears a deleted prisoner link without affecting the timer process itself.
+/obj/machinery/door_timer/proc/on_department_goal_prisoner_deleted(datum/source)
+	SIGNAL_HANDLER
+	if(department_goal_prisoner == source)
+		close_department_goal_interval()
+		if(timing)
+			stop_department_goal_timer_for_escape()
+		department_goal_prisoner = null
+		department_goal_prisoner_area = null
+
+/// Handles prisoner movement and stops active counting outside the controlled area.
+/obj/machinery/door_timer/proc/on_department_goal_prisoner_moved(datum/source, atom/old_loc, movement_dir, forced, old_locs, momentum_change)
+	SIGNAL_HANDLER
+	if(!timing)
+		return
+	if(is_department_goal_prisoner_in_cell())
+		return
+	stop_department_goal_timer_for_escape()
+
 //Main door timer loop, if it's timing and time is >0 reduce time by 1.
 // if it's less than 0, open door, reset timer
 // update the door_timer window and the icon
@@ -217,8 +297,10 @@
 
 	// Set releasetime
 	releasetime = world.timeofday + timetoset
-	department_goal_initial_sentence = timetoset
-	department_goal_start_time = world.time
+	if(!department_goal_initial_sentence)
+		department_goal_initial_sentence = timetoset
+	if(!department_goal_sentence_round_start)
+		department_goal_sentence_round_start = SSticker?.time_game_started
 	START_PROCESSING(SSmachines, src)
 
 	for(var/obj/machinery/door/window/brigdoor/door in targets)
@@ -240,26 +322,36 @@
 
 	var/mob/living/carbon/human/human = find_prisoner()
 	if(human)
+		if(department_goal_prisoner && department_goal_prisoner != human)
+			UnregisterSignal(department_goal_prisoner, COMSIG_MOVABLE_MOVED)
+		department_goal_prisoner = human
+		department_goal_prisoner_area = get_area(human)
+		RegisterSignal(human, COMSIG_MOVABLE_MOVED, PROC_REF(on_department_goal_prisoner_moved), override = TRUE)
+		RegisterSignal(human, COMSIG_QDELETING, PROC_REF(on_department_goal_prisoner_deleted), override = TRUE)
+		start_department_goal_interval()
 		SEND_SIGNAL(human, COMSIG_DOOR_TIMER_START, crimes, prisoner_time)
 
 	return TRUE
 
 // Opens and unlocks doors, power check
-/obj/machinery/door_timer/proc/timer_end()
+/obj/machinery/door_timer/proc/timer_end(automatic_escape = FALSE)
+	if(!timing && !automatic_escape)
+		return FALSE
 	timing = FALSE
 	update_display()
 
 	if(stat & (NOPOWER|BROKEN))
 		return FALSE
 
-	// Send the timer snapshot before resetting it.
-	var/mob/living/carbon/human/human = find_prisoner()
-	if(human)
-		var/actual_sentence_time = department_goal_start_time ? world.time - department_goal_start_time : null
+	// Send the completed sentence snapshot before resetting it.
+	var/mob/living/carbon/human/human = department_goal_prisoner
+	if(!human)
+		human = find_prisoner()
+	if(human && !automatic_escape)
+		close_department_goal_interval()
+		var/actual_sentence_time = department_goal_accumulated_time
 		SEND_SIGNAL(human, COMSIG_DOOR_TIMER_FINISH, crimes, prisoner_time, department_goal_initial_sentence, actual_sentence_time)
-		var/datum/department_goal/security_safety/security_goal = SSdepartment_goals?.get_security_goal()
-		if(security_goal)
-			security_goal.on_timer_finish(human, crimes, prisoner_time, department_goal_initial_sentence, actual_sentence_time)
+		SSdepartment_goals?.on_brig_timer_finished(human, department_goal_initial_sentence, actual_sentence_time, department_goal_sentence_round_start)
 
 	// Reset vars
 	occupant = CELL_NONE
@@ -271,7 +363,14 @@
 	printed = FALSE
 	prisoner_time = null
 	department_goal_initial_sentence = null
-	department_goal_start_time = null
+	department_goal_accumulated_time = 0
+	department_goal_interval_start = null
+	department_goal_exit_notified = FALSE
+	department_goal_sentence_round_start = null
+	if(department_goal_prisoner)
+		UnregisterSignal(department_goal_prisoner, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING))
+	department_goal_prisoner = null
+	department_goal_prisoner_area = null
 	if(prisoner)
 		prisoner.fields["criminal"] = SEC_RECORD_STATUS_RELEASED
 		prisoner.fields["last_modifier_level"] = LAW_LEVEL_BASE
