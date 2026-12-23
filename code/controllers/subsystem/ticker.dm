@@ -677,6 +677,9 @@ SUBSYSTEM_DEF(ticker)
 	// Declare the completion of the station goals
 	mode.declare_station_goal_completion()
 
+	for(var/datum/department_goal/goal in SSdepartment_goals.active_goals)
+		goal.report_round_end()
+
 	if(toggle_pacifism)
 		GLOB.pacifism_after_gt = TRUE
 

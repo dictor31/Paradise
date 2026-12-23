@@ -36,6 +36,10 @@
 	var/prisoner_time
 	var/prisoner_hasrecord = FALSE
 	var/prisoner_time_add
+	/// Initial sentence in deciseconds; used by department goals to enforce sentence completion.
+	var/department_goal_initial_sentence
+	/// world.time when this timer started; used to calculate actual time in brig.
+	var/department_goal_start_time
 
 /obj/machinery/door_timer/Initialize(mapload)
 	. = ..()
@@ -213,6 +217,8 @@
 
 	// Set releasetime
 	releasetime = world.timeofday + timetoset
+	department_goal_initial_sentence = timetoset
+	department_goal_start_time = world.time
 	START_PROCESSING(SSmachines, src)
 
 	for(var/obj/machinery/door/window/brigdoor/door in targets)
@@ -246,10 +252,14 @@
 	if(stat & (NOPOWER|BROKEN))
 		return FALSE
 
-	//send signal
+	// Send the timer snapshot before resetting it.
 	var/mob/living/carbon/human/human = find_prisoner()
 	if(human)
-		SEND_SIGNAL(human, COMSIG_DOOR_TIMER_FINISH, crimes, prisoner_time)
+		var/actual_sentence_time = department_goal_start_time ? world.time - department_goal_start_time : null
+		SEND_SIGNAL(human, COMSIG_DOOR_TIMER_FINISH, crimes, prisoner_time, department_goal_initial_sentence, actual_sentence_time)
+		var/datum/department_goal/security_safety/security_goal = SSdepartment_goals?.get_security_goal()
+		if(security_goal)
+			security_goal.on_timer_finish(human, crimes, prisoner_time, department_goal_initial_sentence, actual_sentence_time)
 
 	// Reset vars
 	occupant = CELL_NONE
@@ -260,6 +270,8 @@
 	releasetime = 0
 	printed = FALSE
 	prisoner_time = null
+	department_goal_initial_sentence = null
+	department_goal_start_time = null
 	if(prisoner)
 		prisoner.fields["criminal"] = SEC_RECORD_STATUS_RELEASED
 		prisoner.fields["last_modifier_level"] = LAW_LEVEL_BASE
@@ -426,8 +438,12 @@
 				if(timetoset + prisoner_time_add >= PERMABRIG_TIME MINUTES)
 					notify_prisoner("Timer is exceeding 60 minutes. Please, transfer the prisoner to the Permabrig!")
 					return FALSE
+				if(!department_goal_initial_sentence)
+					department_goal_initial_sentence = timetoset
+				var/old_initial_sentence = department_goal_initial_sentence
 				timetoset = timetoset + prisoner_time_add
 				releasetime = releasetime + prisoner_time_add
+				department_goal_initial_sentence = old_initial_sentence
 				var/addtext = isobserver(usr) ? "for: [add_reason]." : "by [usr.name] for: [add_reason]"
 				radio_announce("Prisoner [occupant] had their timer increased by [prisoner_time_add / 600] minutes [addtext]", name, SEC_FREQ, src)
 				notify_prisoner("Your brig timer has been increased by [prisoner_time_add / 600] minutes for: '[add_reason]'.")

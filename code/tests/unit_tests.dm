@@ -40,6 +40,7 @@
 #include "test_copy_from_milla.dm"
 #include "test_create_and_destroy.dm"
 #include "test_cult_demon_poll.dm"
+#include "test_department_goals.dm"
 #include "test_detect_room.dm"
 #include "test_disposal_suck_air.dm"
 #include "test_dna_raw_swaps.dm"

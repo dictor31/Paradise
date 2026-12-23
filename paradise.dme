@@ -4434,6 +4434,8 @@
 #include "code\modules\station_goals\bsa.dm"
 #include "code\modules\station_goals\dna_vault.dm"
 #include "code\modules\station_goals\shield.dm"
+#include "code\modules\department_goals\department_goal.dm"
+#include "code\modules\department_goals\department_goals.dm"
 #include "code\modules\station_goals\station_goal.dm"
 #include "code\modules\station_goals\brs\brs_event_container.dm"
 #include "code\modules\station_goals\brs\brs_portable_scanner.dm"
