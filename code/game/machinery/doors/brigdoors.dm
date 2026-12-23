@@ -52,6 +52,8 @@
 	var/department_goal_prisoner_mind_uid
 	/// Remaining sentence time in deciseconds.
 	var/department_goal_remaining_time = 0
+	/// Current complete sentence after all extensions, in deciseconds.
+	var/department_goal_current_sentence = 0
 	/// Prevent repeated exit notifications for one active interval.
 	var/department_goal_exit_notified = FALSE
 	/// Round start time captured when this sentence is first started.

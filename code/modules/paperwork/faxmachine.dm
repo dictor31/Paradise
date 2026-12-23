@@ -382,13 +382,17 @@ GAME_VERB_SRC(/obj/machinery/photocopier/faxmachine, eject_id, oview(1), "Дос
 	// give the sprite some time to flick
 	sleep(20)
 
+	var/copied_object
 	if(istype(incoming, /obj/item/paper))
-		papercopy(incoming)
+		copied_object = papercopy(incoming)
 	else if(istype(incoming, /obj/item/photo))
-		photocopy(incoming)
+		copied_object = photocopy(incoming)
 	else if(istype(incoming, /obj/item/paper_bundle))
-		bundlecopy(incoming)
+		copied_object = bundlecopy(incoming)
 	else
+		return FALSE
+
+	if(!copied_object)
 		return FALSE
 
 	use_power(active_power_usage)

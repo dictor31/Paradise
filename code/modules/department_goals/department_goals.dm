@@ -84,22 +84,13 @@ SUBSYSTEM_DEF(department_goals)
 		addtimer(CALLBACK(src, PROC_REF(try_deliver_initial_security_goal_fax)), 2 SECONDS, TIMER_STOPPABLE)
 		return
 
-	var/list/obj/item/paper/papers_before = list()
-	for(var/obj/item/paper/existing_paper in target_fax.loc)
-		papers_before += existing_paper
-
 	var/obj/item/paper/assignment = new()
 	assignment.name = "Обеспечить безопасность станции"
 	assignment.info = "<center><b>Отправитель: Central Command</b></center><br><hr><br>За текущую смену Служба безопасности должна добиться того, чтобы не менее 10 заключённых полностью отбыли назначенное им наказание.<br><br>Прогресс выполнения учитывается автоматически системой ведомственных целей.<br><br><b>Текущий прогресс: 0/10</b>"
 
 	var/receive_result = target_fax.receivefax(assignment)
-	var/copy_created = FALSE
-	for(var/obj/item/paper/copied_paper in target_fax.loc)
-		if(!(copied_paper in papers_before))
-			copy_created = TRUE
-			break
 
-	if(!receive_result || !copy_created)
+	if(!receive_result)
 		qdel(assignment)
 		if(initial_fax_attempts < INITIAL_FAX_MAX_ATTEMPTS)
 			addtimer(CALLBACK(src, PROC_REF(try_deliver_initial_security_goal_fax)), 2 SECONDS, TIMER_STOPPABLE)

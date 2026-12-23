@@ -160,7 +160,7 @@
  */
 /obj/machinery/photocopier/proc/papercopy(obj/item/paper/copy, scanning = FALSE, bundled = FALSE)
 	if(!scanning)
-		if(toner_cartridge.charges < 1)
+		if(!toner_cartridge || toner_cartridge.charges < 1)
 			balloon_alert(usr, "недостаточно чернил!")
 			visible_message(span_notice("На корпусе [declent_ru(GENITIVE)] загорается жёлтая лампочка, обозначая недостаток чернил для завершения операции."))
 			return null
