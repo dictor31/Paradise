@@ -214,10 +214,6 @@
 	if(!length(prisoner_charges))
 		return null
 
-	// These circumstances remove the charges rather than changing the sentence.
-	if(("Крайняя необходимость" in prisoner_modifiers) || ("Вражеская конвертация" in prisoner_modifiers))
-		return 0
-
 	var/list/highest_severity_by_suffix = list()
 	for(var/charge as anything in prisoner_charges)
 		var/charge_code = text2num(copytext(charge, 1, 4))
@@ -286,8 +282,6 @@
 	if(prisoner_time > PERMABRIG_TIME)
 		return "Пермабриг (свыше 60 минут)"
 	if(!prisoner_time)
-		if(("Крайняя необходимость" in prisoner_modifiers) || ("Вражеская конвертация" in prisoner_modifiers))
-			return "Обвинения сняты — 0 минут"
 		return "Нет тюремного срока"
 	return "[prisoner_time] минут"
 
