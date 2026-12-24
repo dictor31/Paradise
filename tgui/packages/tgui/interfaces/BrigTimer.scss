@@ -1,3 +1,4 @@
+
 .brig-timer {
   --brig-bg: #090a0b;
   --brig-panel: #111315;
@@ -83,6 +84,27 @@
     margin-bottom: 6px;
   }
 
+  &__law-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 65fr) minmax(0, 35fr);
+    gap: 8px;
+    align-items: stretch;
+    margin-bottom: 8px;
+  }
+
+  &__law-column {
+    display: flex;
+    min-width: 0;
+  }
+
+  &__law-section {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    box-sizing: border-box;
+    margin-bottom: 0;
+  }
+
   &__categories {
     display: flex;
     gap: 4px;
@@ -115,6 +137,7 @@
   &__charge-name {
     color: #aeb4b8;
     font-size: 12px;
+    padding: 3px 0;
 
     &--selected {
       color: #eef0f1;

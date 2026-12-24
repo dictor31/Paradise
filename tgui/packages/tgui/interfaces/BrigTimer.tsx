@@ -163,9 +163,9 @@ export const BrigTimer = (_props: unknown) => {
                   </Box>
                 </Box>
 
-                <Stack fill>
-                  <Stack.Item width="65%">
-                    <Box className="brig-timer__section">
+                <Box className="brig-timer__law-layout">
+                  <Box className="brig-timer__law-column">
+                    <Box className="brig-timer__section brig-timer__law-section">
                       <Box className="brig-timer__section-heading">
                         Космическое право
                         <span className="brig-timer__heading-extra">
@@ -246,10 +246,10 @@ export const BrigTimer = (_props: unknown) => {
                         </Box>
                       )}
                     </Box>
-                  </Stack.Item>
+                  </Box>
 
-                  <Stack.Item width="35%">
-                    <Box className="brig-timer__section">
+                  <Box className="brig-timer__law-column">
+                    <Box className="brig-timer__section brig-timer__law-section">
                       <Box className="brig-timer__section-heading">
                         Обстоятельства дела
                       </Box>
@@ -294,8 +294,8 @@ export const BrigTimer = (_props: unknown) => {
                         })}
                       </Stack>
                     </Box>
-                  </Stack.Item>
-                </Stack>
+                  </Box>
+                </Box>
 
                 {data.selected_charges.length > 0 && (
                   <Box className="brig-timer__section">
@@ -328,7 +328,7 @@ export const BrigTimer = (_props: unknown) => {
                     Назначение срока
                   </Box>
 
-                  {hasSentenceRange ? (
+                  {hasSentenceRange && data.prisoner_time > 0 ? (
                     <>
                       <Box className="brig-timer__time-panel">
                         <Box>
@@ -380,6 +380,10 @@ export const BrigTimer = (_props: unknown) => {
                         ))}
                       </Stack>
                     </>
+                  ) : hasSentenceRange && data.prisoner_time === 0 ? (
+                    <NoticeBox>
+                      {data.prisoner_time_display || 'Нет тюремного срока'}
+                    </NoticeBox>
                   ) : (
                     <NoticeBox>
                       {data.prisoner_time_display ||
