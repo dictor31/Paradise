@@ -94,7 +94,7 @@ export const BrigTimer = (_props: unknown) => {
 
   return (
     <Window
-      title={\`Бриг · \${data.cell_id}\`}
+      title={`Бриг · ${data.cell_id}`}
       theme="security"
       width={820}
       height={720}
