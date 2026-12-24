@@ -405,8 +405,12 @@ export const BrigTimer = (_props: unknown) => {
                       </Box>
                       {!canStart && (
                         <Box className="brig-timer__validation">
-                          Необходимо выбрать заключённого, добавить статью и
-                          назначить срок от 1 до 60 минут.
+                          {data.prisoner_time_min !== null &&
+                          data.prisoner_time_min > 60 ? (
+                            'Назначенный срок превышает 60 минут. Переведите заключённого в пермабриг.'
+                          ) : (
+                            'Необходимо выбрать заключённого, добавить статью и назначить срок от 1 до 60 минут.'
+                          )}
                         </Box>
                       )}
                     </Stack.Item>

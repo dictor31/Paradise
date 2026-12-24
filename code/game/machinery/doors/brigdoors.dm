@@ -585,12 +585,18 @@
 		if("set_sentence_time")
 			if(timing || isnull(prisoner_time_min) || isnull(prisoner_time_max) || prisoner_time_min < 0 || prisoner_time_max < 0)
 				return FALSE
-			var/new_sentence_time = tgui_input_number(usr, "Choose a sentence in the range [prisoner_time_min]–[prisoner_time_max] minutes:", name, prisoner_time)
+
+			if(prisoner_time_min > PERMABRIG_TIME)
+				to_chat(usr, span_warning("Назначенный срок превышает 60 минут. Переведите заключённого в пермабриг."))
+				return FALSE
+
+			var/max_timed_sentence = min(prisoner_time_max, PERMABRIG_TIME)
+			var/new_sentence_time = tgui_input_number(usr, "Choose a sentence in the range [prisoner_time_min]–[max_timed_sentence] minutes:", name, prisoner_time)
 			if(isnull(new_sentence_time))
 				return
 			new_sentence_time = round(new_sentence_time)
-			if(prisoner_time_min > PERMABRIG_TIME || new_sentence_time < prisoner_time_min || new_sentence_time > min(prisoner_time_max, PERMABRIG_TIME))
-				to_chat(usr, span_warning("Sentence must be between [prisoner_time_min] and [prisoner_time_max] minutes."))
+			if(new_sentence_time < prisoner_time_min || new_sentence_time > max_timed_sentence)
+				to_chat(usr, span_warning("Sentence must be between [prisoner_time_min] and [max_timed_sentence] minutes."))
 				return FALSE
 			prisoner_time = new_sentence_time
 		if("adjust_sentence_time")
