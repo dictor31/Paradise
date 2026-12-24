@@ -32,8 +32,12 @@
 	var/time = 0
 	var/officer = CELL_NONE
 	var/prisoner_name
-	var/prisoner_charge
+	var/list/prisoner_charges = list()
+	var/list/prisoner_modifiers = list()
 	var/prisoner_time
+	var/prisoner_time_min
+	var/prisoner_time_max
+	var/prisoner_recidivism_count = 1
 	var/prisoner_hasrecord = FALSE
 	var/prisoner_time_add
 
@@ -54,16 +58,13 @@
 			targets += brigdoor
 			INVOKE_ASYNC(brigdoor, TYPE_PROC_REF(/obj/machinery/door, open))
 
-	for(var/obj/machinery/machine in SSmachines.get_by_type(/obj/machinery))
-		if(istype(machine, /obj/machinery/flasher))
-			var/obj/machinery/flasher/flasher = machine
-			if(flasher.id == id)
-				targets += flasher
+	for(var/obj/machinery/flasher/flasher as anything in SSmachines.get_by_type(/obj/machinery/flasher))
+		if(flasher.id == id)
+			targets += flasher
 
-		if(istype(machine, /obj/machinery/treadmill_monitor))
-			var/obj/machinery/treadmill_monitor/monitor = machine
-			if(monitor.id == id)
-				targets += monitor
+	for(var/obj/machinery/treadmill_monitor/monitor as anything in SSmachines.get_by_type(/obj/machinery/treadmill_monitor))
+		if(monitor.id == id)
+			targets += monitor
 
 	for(var/obj/structure/closet/secure_closet/brig/brig_closet in GLOB.closets)
 		if(brig_closet.id == id)
@@ -145,9 +146,150 @@
 
 /obj/machinery/door_timer/proc/find_prisoner()
 	for(var/mob/living/carbon/human/human in range(4, get_turf(src)))
-		if(occupant == human.name)
+		if(occupant == human.real_name)
 			return human
 	return null
+
+/obj/machinery/door_timer/proc/find_selectable_prisoner(prisoner_real_name)
+	for(var/mob/living/carbon/human/human in range(4, get_turf(src)))
+		if(human.handcuffed && human.real_name == prisoner_real_name)
+			return human
+	return null
+
+/obj/machinery/door_timer/proc/get_space_law_charges()
+	return list(
+		"100 - Ущерб имуществу станции",
+		"101 - Сопротивление аресту",
+		"102 - Драка",
+		"103 - Эксплуатация ограниченных наркотиков",
+		"104 - Владение опасным инструментом",
+		"105 - Неподобающее поведение",
+		"106 - Злоупотребление экипировкой",
+		"107 - Мелкая кража",
+		"108 - Проникновение",
+		"200 - Мелкий саботаж",
+		"201 - Помеха работе службы безопасности",
+		"202 - Нападение",
+		"203 - Эксплуатация опасных ограниченных веществ",
+		"204 - Владение опасным предметом",
+		"205 - Мошенничество",
+		"206 - Злоупотребление уликами",
+		"207 - Ограбление",
+		"300 - Саботаж",
+		"302 - Нанесение увечий",
+		"303 - Эксплуатация запрещённых веществ",
+		"304 - Владение боевым снаряжением",
+		"305 - Демонстрация",
+		"306 - Владение контрабандой",
+		"307 - Кража",
+		"308 - Вторжение",
+		"400 - Грандиозный саботаж",
+		"402 - Покушение на убийство",
+		"407 - Крупная кража",
+		"502 - Убийство",
+		"505 - Мятеж"
+	)
+
+/obj/machinery/door_timer/proc/get_space_law_modifiers()
+	return list(
+		"Явка с повинной",
+		"Сотрудничество со службой безопасности",
+		"Отсутствие умысла",
+		"Пособничество",
+		"Отказ от сотрудничества",
+		"Рецидив",
+		"Должностное преступление"
+	)
+
+/obj/machinery/door_timer/proc/recalculate_prisoner_time()
+	prisoner_time_min = calculate_prisoner_time("minimum")
+	prisoner_time_max = calculate_prisoner_time("maximum")
+	if(isnull(prisoner_time_min))
+		prisoner_time = null
+		return
+	if(isnull(prisoner_time) || prisoner_time < prisoner_time_min || prisoner_time > prisoner_time_max)
+		prisoner_time = prisoner_time_min
+
+/obj/machinery/door_timer/proc/calculate_prisoner_time(time_mode = "minimum")
+	if(!length(prisoner_charges))
+		return null
+
+	// These circumstances remove the charges rather than changing the sentence.
+	if(("Крайняя необходимость" in prisoner_modifiers) || ("Вражеская конвертация" in prisoner_modifiers))
+		return 0
+
+	var/list/highest_severity_by_suffix = list()
+	for(var/charge as anything in prisoner_charges)
+		var/charge_code = text2num(copytext(charge, 1, 4))
+		var/severity = round(charge_code / 100)
+		if("Отсутствие умысла" in prisoner_modifiers)
+			severity = max(severity - 1, 0)
+		var/suffix = copytext(charge, 2, 4)
+		if(!highest_severity_by_suffix[suffix] || severity > highest_severity_by_suffix[suffix])
+			highest_severity_by_suffix[suffix] = severity
+
+	var/total_minutes = 0
+	for(var/suffix in highest_severity_by_suffix)
+		var/severity = highest_severity_by_suffix[suffix]
+		switch(severity)
+			if(1)
+				total_minutes += time_mode == "maximum" ? 5 : 1
+			if(2)
+				total_minutes += time_mode == "maximum" ? 10 : 5
+			if(3)
+				total_minutes += time_mode == "maximum" ? 15 : 10
+			if(4)
+				total_minutes += time_mode == "maximum" ? 60 : 40
+			if(5)
+				return -1 // Critical crimes require a special sentence, not a timed brig stay.
+
+	// A mitigating and an aggravating modifier cancel each other.
+	var/mitigating_modifiers = 0
+	if("Явка с повинной" in prisoner_modifiers)
+		mitigating_modifiers++
+	if("Сотрудничество со службой безопасности" in prisoner_modifiers)
+		mitigating_modifiers++
+
+	var/aggravating_modifiers = 0
+	if("Отказ от сотрудничества" in prisoner_modifiers)
+		aggravating_modifiers++
+	if("Должностное преступление" in prisoner_modifiers)
+		aggravating_modifiers++
+
+	var/cancelled_modifiers = min(mitigating_modifiers, aggravating_modifiers)
+	mitigating_modifiers -= cancelled_modifiers
+	aggravating_modifiers -= cancelled_modifiers
+
+	if(mitigating_modifiers >= 2)
+		total_minutes *= 0.25
+	else if(mitigating_modifiers == 1)
+		total_minutes *= 0.5
+
+	if(aggravating_modifiers >= 2)
+		total_minutes *= 2
+	else if(aggravating_modifiers == 1)
+		total_minutes *= 1.5
+
+	if("Рецидив" in prisoner_modifiers)
+		total_minutes += 5 * prisoner_recidivism_count
+
+	// The law requires rounding fractional sentences up, while leaving whole minutes unchanged.
+	if(total_minutes != round(total_minutes))
+		total_minutes = round(total_minutes + 0.5)
+	return total_minutes
+
+/obj/machinery/door_timer/proc/get_prisoner_time_display()
+	if(isnull(prisoner_time))
+		return "-----"
+	if(prisoner_time < 0)
+		return "Пермабриг / особая мера"
+	if(prisoner_time > PERMABRIG_TIME)
+		return "Пермабриг (свыше 60 минут)"
+	if(!prisoner_time)
+		if(("Крайняя необходимость" in prisoner_modifiers) || ("Вражеская конвертация" in prisoner_modifiers))
+			return "Обвинения сняты — 0 минут"
+		return "Нет тюремного срока"
+	return "[prisoner_time] минут"
 
 //Main door timer loop, if it's timing and time is >0 reduce time by 1.
 // if it's less than 0, open door, reset timer
@@ -263,6 +405,11 @@
 	releasetime = 0
 	printed = FALSE
 	prisoner_time = null
+	prisoner_time_min = null
+	prisoner_time_max = null
+	prisoner_charges.Cut()
+	prisoner_modifiers.Cut()
+	prisoner_recidivism_count = 1
 	if(prisoner)
 		prisoner.fields["criminal"] = SEC_RECORD_STATUS_RELEASED
 		prisoner.fields["last_modifier_level"] = LAW_LEVEL_BASE
@@ -348,7 +495,9 @@
 	data["spns"] = list()
 	for(var/mob/living/carbon/human/H in range(4, get_turf(src)))
 		if(H.handcuffed)
-			data["spns"] += H.name
+			data["spns"] += H.real_name
+	data["charges"] = get_space_law_charges()
+	data["modifiers"] = get_space_law_modifiers()
 	return data
 
 /obj/machinery/door_timer/ui_data(mob/user)
@@ -362,8 +511,13 @@
 	data["timing"] = timing
 	data["isAllowed"] = allowed(user)
 	data["prisoner_name"] = prisoner_name
-	data["prisoner_charge"] = prisoner_charge
+	data["selected_charges"] = prisoner_charges.Copy()
+	data["selected_modifiers"] = prisoner_modifiers.Copy()
 	data["prisoner_time"] = prisoner_time
+	data["prisoner_time_min"] = prisoner_time_min
+	data["prisoner_time_max"] = prisoner_time_max
+	data["prisoner_time_display"] = get_prisoner_time_display()
+	data["prisoner_recidivism_count"] = prisoner_recidivism_count
 	data["prisoner_hasrec"] = prisoner_hasrecord
 	data["add_timer"] = prisoner_time_add
 	return data
@@ -382,37 +536,89 @@
 	. = TRUE
 	switch(action)
 		if("prisoner_name")
-			if(params["prisoner_name"])
-				prisoner_name = params["prisoner_name"]
-			else
-				var/new_name = tgui_input_text(usr, "Prisoner Name:", name, prisoner_name, MAX_NAME_LEN)
-				if(isnull(new_name))
-					return
-				prisoner_name = new_name
-			if(prisoner_name)
-				var/datum/data/record/R = find_security_record("name", prisoner_name)
-				if(istype(R))
-					prisoner_hasrecord = TRUE
-				else
-					prisoner_hasrecord = FALSE
-		if("prisoner_charge")
-			var/new_charge = tgui_input_text(usr, "Prisoner Charge:", name, prisoner_charge)
-			if(isnull(new_charge))
+			if(timing || !params["prisoner_name"])
+				return FALSE
+			var/mob/living/carbon/human/selected_prisoner = find_selectable_prisoner(params["prisoner_name"])
+			if(!selected_prisoner)
+				return FALSE
+			prisoner_name = selected_prisoner.real_name
+			var/datum/data/record/R = find_security_record("name", prisoner_name)
+			prisoner_hasrecord = istype(R)
+		if("add_charge")
+			var/new_charge = params["charge"]
+			if(timing || !(new_charge in get_space_law_charges()) || (new_charge in prisoner_charges))
+				return FALSE
+			// Crimes sharing the same final two digits are alternatives; keep only the more severe one.
+			var/new_suffix = copytext(new_charge, 2, 4)
+			var/new_severity = text2num(copytext(new_charge, 1, 2))
+			for(var/existing_charge as anything in prisoner_charges.Copy())
+				if(copytext(existing_charge, 2, 4) == new_suffix)
+					var/existing_severity = text2num(copytext(existing_charge, 1, 2))
+					if(existing_severity >= new_severity)
+						return FALSE
+					prisoner_charges -= existing_charge
+			prisoner_charges += new_charge
+			recalculate_prisoner_time()
+		if("remove_charge")
+			var/remove_charge = params["charge"]
+			if(timing || !(remove_charge in prisoner_charges))
+				return FALSE
+			prisoner_charges -= remove_charge
+			recalculate_prisoner_time()
+		if("add_modifier")
+			var/new_modifier = params["modifier"]
+			if(timing || !(new_modifier in get_space_law_modifiers()) || (new_modifier in prisoner_modifiers))
+				return FALSE
+			prisoner_modifiers += new_modifier
+			if(new_modifier == "Рецидив")
+				prisoner_recidivism_count = max(prisoner_recidivism_count, 1)
+			recalculate_prisoner_time()
+		if("remove_modifier")
+			var/remove_modifier = params["modifier"]
+			if(timing || !(remove_modifier in prisoner_modifiers))
+				return FALSE
+			prisoner_modifiers -= remove_modifier
+			if(remove_modifier == "Рецидив")
+				prisoner_recidivism_count = 1
+			recalculate_prisoner_time()
+		if("set_sentence_time")
+			if(timing || isnull(prisoner_time_min) || isnull(prisoner_time_max) || prisoner_time_min < 0 || prisoner_time_max < 0)
+				return FALSE
+			var/new_sentence_time = tgui_input_number(usr, "Choose a sentence in the range [prisoner_time_min]–[prisoner_time_max] minutes:", name, prisoner_time)
+			if(isnull(new_sentence_time))
 				return
-			prisoner_charge = new_charge
-		if("prisoner_time")
-			var/new_time = tgui_input_number(usr, "Prisoner Time (in minutes):", name, prisoner_time, PERMABRIG_TIME)
-			if(isnull(new_time))
+			new_sentence_time = round(new_sentence_time)
+			if(new_sentence_time < prisoner_time_min || new_sentence_time > prisoner_time_max)
+				to_chat(usr, span_warning("Sentence must be between [prisoner_time_min] and [prisoner_time_max] minutes."))
+				return FALSE
+			prisoner_time = new_sentence_time
+		if("adjust_sentence_time")
+			if(timing || isnull(prisoner_time) || isnull(prisoner_time_min) || isnull(prisoner_time_max))
+				return FALSE
+			var/time_delta = params["delta"]
+			if(!(time_delta in list(-5, -1, 1, 5)))
+				return FALSE
+			prisoner_time = min(max(prisoner_time + time_delta, prisoner_time_min), prisoner_time_max)
+		if("recidivism_count")
+			if(timing || !("Рецидив" in prisoner_modifiers))
+				return FALSE
+			var/new_count = tgui_input_number(usr, "Number of separate recidivism cases:", name, prisoner_recidivism_count, 20)
+			if(isnull(new_count))
 				return
-			prisoner_time = new_time
+			prisoner_recidivism_count = min(max(round(new_count), 1), 20)
+			recalculate_prisoner_time()
 		if("start")
-			if(!prisoner_name || !prisoner_charge || !prisoner_time)
+			if(timing || !prisoner_name || !length(prisoner_charges) || !prisoner_time || prisoner_time < 1 || prisoner_time > PERMABRIG_TIME || !find_selectable_prisoner(prisoner_name))
 				return FALSE
 			timeset(prisoner_time * 60)
 			occupant = prisoner_name
-			crimes = prisoner_charge
+			crimes = jointext(prisoner_charges, ", ")
+			if(length(prisoner_modifiers))
+				crimes += " (Модификаторы: [jointext(prisoner_modifiers, ", ")])"
 			prisoner_name = null
-			prisoner_charge = null
+			prisoner_charges.Cut()
+			prisoner_modifiers.Cut()
+			prisoner_recidivism_count = 1
 			timer_start()
 		if("add_timer")
 			if(timing)
