@@ -26,9 +26,9 @@ type BrigTimerData = {
   time_set: string;
   time_left: string;
   isAllowed: boolean;
-  prisoner_time: number;
-  prisoner_time_min: number;
-  prisoner_time_max: number;
+  prisoner_time: number | null;
+  prisoner_time_min: number | null;
+  prisoner_time_max: number | null;
   prisoner_time_display: string;
   prisoner_recidivism_count: number;
   selected_charges: string[];
@@ -82,7 +82,7 @@ export const BrigTimer = (_props: unknown) => {
   const canStart =
     !!data.prisoner_name &&
     data.selected_charges.length > 0 &&
-    !!data.prisoner_time &&
+    data.prisoner_time !== null &&
     data.prisoner_time >= 1 &&
     data.prisoner_time <= 60 &&
     data.isAllowed;
@@ -328,7 +328,11 @@ export const BrigTimer = (_props: unknown) => {
                     Назначение срока
                   </Box>
 
-                  {hasSentenceRange && data.prisoner_time > 0 ? (
+                  {hasSentenceRange &&
+                  data.prisoner_time_min <= 60 &&
+                  data.prisoner_time !== null &&
+                  data.prisoner_time > 0 &&
+                  data.prisoner_time <= 60 ? (
                     <>
                       <Box className="brig-timer__time-panel">
                         <Box>
@@ -348,7 +352,7 @@ export const BrigTimer = (_props: unknown) => {
                         </Box>
                         <Box className="brig-timer__range">
                           Допустимо: {data.prisoner_time_min}–
-                          {data.prisoner_time_max} мин.
+                          {Math.min(data.prisoner_time_max, 60)} мин.
                         </Box>
                       </Box>
 
@@ -368,7 +372,8 @@ export const BrigTimer = (_props: unknown) => {
                                   data.prisoner_time <=
                                     data.prisoner_time_min) ||
                                 (delta > 0 &&
-                                  data.prisoner_time >= data.prisoner_time_max)
+                                  data.prisoner_time >=
+                                    Math.min(data.prisoner_time_max, 60))
                               }
                               onClick={() =>
                                 act('adjust_sentence_time', { delta })

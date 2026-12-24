@@ -207,7 +207,14 @@
 	if(isnull(prisoner_time_min))
 		prisoner_time = null
 		return
-	if(isnull(prisoner_time) || prisoner_time < prisoner_time_min || prisoner_time > prisoner_time_max)
+
+	// Sentences above the timed brig limit must be handled by the Permabrig.
+	if(prisoner_time_min > PERMABRIG_TIME)
+		prisoner_time = prisoner_time_min
+		return
+
+	var/max_timed_sentence = min(prisoner_time_max, PERMABRIG_TIME)
+	if(isnull(prisoner_time) || prisoner_time < prisoner_time_min || prisoner_time > max_timed_sentence)
 		prisoner_time = prisoner_time_min
 
 /obj/machinery/door_timer/proc/calculate_prisoner_time(time_mode = "minimum")
@@ -276,7 +283,7 @@
 
 /obj/machinery/door_timer/proc/get_prisoner_time_display()
 	if(isnull(prisoner_time))
-		return "-----"
+		return "Сначала добавьте статьи космического права."
 	if(prisoner_time < 0)
 		return "Пермабриг / особая мера"
 	if(prisoner_time > PERMABRIG_TIME)
@@ -582,17 +589,17 @@
 			if(isnull(new_sentence_time))
 				return
 			new_sentence_time = round(new_sentence_time)
-			if(new_sentence_time < prisoner_time_min || new_sentence_time > prisoner_time_max)
+			if(prisoner_time_min > PERMABRIG_TIME || new_sentence_time < prisoner_time_min || new_sentence_time > min(prisoner_time_max, PERMABRIG_TIME))
 				to_chat(usr, span_warning("Sentence must be between [prisoner_time_min] and [prisoner_time_max] minutes."))
 				return FALSE
 			prisoner_time = new_sentence_time
 		if("adjust_sentence_time")
-			if(timing || isnull(prisoner_time) || isnull(prisoner_time_min) || isnull(prisoner_time_max))
+			if(timing || isnull(prisoner_time) || isnull(prisoner_time_min) || isnull(prisoner_time_max) || prisoner_time_min > PERMABRIG_TIME)
 				return FALSE
 			var/time_delta = params["delta"]
 			if(!(time_delta in list(-5, -1, 1, 5)))
 				return FALSE
-			prisoner_time = min(max(prisoner_time + time_delta, prisoner_time_min), prisoner_time_max)
+			prisoner_time = min(max(prisoner_time + time_delta, prisoner_time_min), min(prisoner_time_max, PERMABRIG_TIME))
 		if("recidivism_count")
 			if(timing || !("Рецидив" in prisoner_modifiers))
 				return FALSE
