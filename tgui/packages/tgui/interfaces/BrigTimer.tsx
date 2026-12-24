@@ -40,19 +40,35 @@ type BrigTimerData = {
 };
 
 const chargeGroups = [
-  { id: 'all', label: 'Все статьи' },
-  { id: '1', label: '1XX · Малые' },
-  { id: '2', label: '2XX · Средние' },
-  { id: '3', label: '3XX · Тяжкие' },
-  { id: '4', label: '4XX · Особо тяжкие' },
-  { id: '5', label: '5XX · Особые меры' },
+  { id: '1', label: '1XX', tooltip: 'Малые правонарушения' },
+  { id: '2', label: '2XX', tooltip: 'Правонарушения средней тяжести' },
+  { id: '3', label: '3XX', tooltip: 'Тяжкие правонарушения' },
+  { id: '4', label: '4XX', tooltip: 'Особо тяжкие правонарушения' },
+  { id: '5', label: '5XX', tooltip: 'Особые меры' },
 ];
+
+const modifierTooltips: Record<string, string> = {
+  'Явка с повинной':
+    'Смягчает срок на 50%. Вместе с сотрудничеством со службой безопасности — на 75%. Смягчающие и отягчающие обстоятельства взаимно компенсируются.',
+  'Сотрудничество со службой безопасности':
+    'Смягчает срок на 50%. Вместе с явкой с повинной — на 75%. Смягчающие и отягчающие обстоятельства взаимно компенсируются.',
+  'Отсутствие умысла':
+    'Понижает категорию тяжести каждого выбранного правонарушения на одну ступень перед расчётом срока.',
+  'Пособничество':
+    'В текущей реализации не изменяет расчёт срока автоматически.',
+  'Отказ от сотрудничества':
+    'Увеличивает срок на 50%. Вместе с должностным преступлением — вдвое. Смягчающие и отягчающие обстоятельства взаимно компенсируются.',
+  'Рецидив':
+    'Добавляет 5 минут за каждое предыдущее нарушение, указанное в счётчике рецидива.',
+  'Должностное преступление':
+    'Увеличивает срок на 50%. Вместе с отказом от сотрудничества — вдвое. Смягчающие и отягчающие обстоятельства взаимно компенсируются.',
+};
 
 export const BrigTimer = (_props: unknown) => {
   const { act, data } = useBackend<BrigTimerData>();
   const [chargeSearch, setChargeSearch] = useState('');
   const [prisonerSearch, setPrisonerSearch] = useState('');
-  const [chargeGroup, setChargeGroup] = useState('all');
+  const [chargeGroup, setChargeGroup] = useState('1');
 
   const hasSentenceRange =
     data.prisoner_time_min !== null &&
@@ -70,7 +86,7 @@ export const BrigTimer = (_props: unknown) => {
 
   const visibleCharges = data.charges
     .filter(createSearch(chargeSearch, (charge) => charge))
-    .filter((charge) => chargeGroup === 'all' || charge[0] === chargeGroup);
+    .filter((charge) => charge[0] === chargeGroup);
 
   const visiblePrisoners = data.spns.filter(
     createSearch(prisonerSearch, (name) => name),
@@ -160,6 +176,7 @@ export const BrigTimer = (_props: unknown) => {
                         key={group.id}
                         selected={chargeGroup === group.id}
                         onClick={() => setChargeGroup(group.id)}
+                        tooltip={group.tooltip}
                       >
                         {group.label}
                       </Tabs.Tab>
@@ -179,7 +196,7 @@ export const BrigTimer = (_props: unknown) => {
                             <Button
                               icon={selected ? 'check' : 'plus'}
                               selected={selected}
-                              color={selected ? 'good' : undefined}
+                              color={selected ? 'bad' : undefined}
                               disabled={!data.isAllowed}
                               onClick={() => toggleCharge(charge)}
                             >
@@ -223,9 +240,10 @@ export const BrigTimer = (_props: unknown) => {
                               <Button
                                 fluid
                                 selected={selected}
-                                color={selected ? 'good' : 'default'}
+                                color={selected ? 'bad' : 'default'}
                                 icon={selected ? 'check-square' : 'square'}
                                 disabled={!data.isAllowed}
+                                tooltip={modifierTooltips[modifier]}
                                 onClick={() => toggleModifier(modifier)}
                               >
                                 {modifier}
@@ -282,15 +300,6 @@ export const BrigTimer = (_props: unknown) => {
                           мин.
                         </Box>
                       </Box>
-                    </Stack.Item>
-                    <Stack.Item>
-                      <Button
-                        icon="keyboard"
-                        disabled={!data.isAllowed}
-                        onClick={() => act('set_sentence_time')}
-                      >
-                        Точное значение
-                      </Button>
                     </Stack.Item>
                   </Stack>
                   <Divider />
@@ -357,7 +366,7 @@ export const BrigTimer = (_props: unknown) => {
                 <Stack.Item>
                   <Button
                     icon="gavel"
-                    color="good"
+                    color="bad"
                     disabled={!canStart}
                     onClick={() => act('start')}
                   >
