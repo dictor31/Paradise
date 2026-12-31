@@ -138,11 +138,14 @@
 	. = ..()
 	if(.)
 		return
+
 	switch(action)
 		if("submit")
+			if(!islist(params) || !istext(params["entry"]))
+				return FALSE
 			if(max_length)
 				if(length_char(params["entry"]) > max_length)
-					CRASH("[usr] typed a text string longer than the max length")
+					return FALSE
 				if(encode && (length_char(html_encode(params["entry"])) > max_length))
 					to_chat(usr, span_notice("Ваше сообщение было обрезано из-за использования специальных символов."))
 			set_entry(params["entry"])
@@ -153,6 +156,7 @@
 			closed = TRUE
 			SStgui.close_uis(src)
 			return TRUE
+
 /**
  * Sets the return value for the tgui text proc.
  * If html encoding is enabled, the text will be encoded.

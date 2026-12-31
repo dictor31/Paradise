@@ -63,9 +63,18 @@
 	src.items_map = _items // we use this differently
 
 /datum/tgui_list_input/checkbox/handle_submit_action(params)
+	if(!islist(params) || !islist(params["entry"]) || length(params["entry"]) != length(items_map))
+		return FALSE
+
 	var/list/associated = list()
-	for(var/list/sublist in params["entry"])
-		associated[sublist["key"]] = (sublist["checked"] in list(1, "1", "true"))
+	for(var/sublist as anything in params["entry"])
+		if(!islist(sublist))
+			return FALSE
+		var/key = sublist["key"]
+		var/checked = sublist["checked"]
+		if(!istext(key) || !(checked in list(TRUE, FALSE, "1", "0", "true", "false")))
+			return FALSE
+		associated[key] = (checked in list(1, "1", "true"))
 
 	if(!lists_equal_unordered(associated, items_map))
 		return FALSE

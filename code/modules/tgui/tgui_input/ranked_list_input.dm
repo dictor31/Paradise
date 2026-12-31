@@ -50,6 +50,11 @@
 	modal_type = "RankedListInputModal"
 
 /datum/tgui_list_input/ranked/handle_submit_action(params)
+	if(!islist(params) || !islist(params["entry"]) || length(params["entry"]) != length(items))
+		return FALSE
+	for(var/item as anything in params["entry"])
+		if(!istext(item))
+			return FALSE
 	if(!lists_equal_unordered(params["entry"], items))
 		return FALSE
 	set_choice(params["entry"])

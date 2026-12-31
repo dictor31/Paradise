@@ -1,3 +1,24 @@
+/// Returns required admin rights for a TGUI-Say channel, or null for an unknown channel.
+/proc/get_tgui_say_channel_required_rights(channel)
+	switch(channel)
+		if(SAY_CHANNEL, RADIO_CHANNEL, WHISPER_CHANNEL, ME_CHANNEL, OOC_CHANNEL, LOOC_CHANNEL, PRAY_CHANNEL)
+			return 0
+		if(ADMIN_CHANNEL, DSAY_CHANNEL)
+			return R_ADMIN|R_MOD
+		if(MENTOR_CHANNEL)
+			return R_ADMIN|R_MOD|R_MENTOR
+		if(DEV_CHANNEL)
+			return R_VIEWRUNTIMES|R_ADMIN
+	return null
+
+/datum/tgui_say/proc/can_use_channel(channel)
+	var/required_rights = get_tgui_say_channel_required_rights(channel)
+	if(isnull(required_rights))
+		return FALSE
+	if(!required_rights)
+		return TRUE
+	return check_rights_client(required_rights, FALSE, client)
+
 /**
  * Alters text when players are injured.
  * Adds text, trims left and right side
@@ -33,6 +54,9 @@
  *  boolean - on success or failure
  */
 /datum/tgui_say/proc/delegate_speech(entry, channel)
+	if(!client?.mob || !istext(entry) || !istext(channel) || !can_use_channel(channel))
+		return FALSE
+
 	switch(channel)
 		if(SAY_CHANNEL)
 			client.mob.say_verb(entry)
@@ -140,24 +164,28 @@
  *  boolean - success or failure
  */
 /datum/tgui_say/proc/handle_entry(type, payload)
-	if(!payload?["channel"] || isnull(payload["entry"]))
-		CRASH("[usr] entered in a null payload to the chat window.")
+	if(!window_open || !client?.mob || !islist(payload) || !istext(payload["channel"]) || !istext(payload["entry"]))
+		return FALSE
+
+	var/channel = payload["channel"]
+	if(!can_use_channel(channel))
+		log_tgui(client.mob, "Rejected unauthorized TGUI-Say channel: [channel].")
+		return FALSE
+
 	if(length_char(payload["entry"]) > max_length)
-		CRASH("[usr] has entered more characters than allowed into a TGUI-Say")
+		return FALSE
+
 	if(type == "entry")
-		delegate_speech(payload["entry"], payload["channel"])
-		return TRUE
+		return delegate_speech(payload["entry"], channel)
 	if(type == "force")
-		var/target_channel = payload["channel"]
+		var/target_channel = channel
 		if(target_channel == ME_CHANNEL || target_channel == OOC_CHANNEL || target_channel == PRAY_CHANNEL)
 			target_channel = SAY_CHANNEL // No ooc leaks
-		delegate_speech(alter_entry(payload), target_channel)
-		return TRUE
+		return delegate_speech(alter_entry(payload), target_channel)
 	if(type == "save")
 		saved_text = "" // so we can differentiate null (nothing saved) and empty (nothing typed)
-		var/target_channel = payload["channel"]
-		if(target_channel == SAY_CHANNEL || target_channel == RADIO_CHANNEL)
+		if(channel == SAY_CHANNEL || channel == RADIO_CHANNEL)
 			saved_text = payload["entry"] // only save IC text
-			saved_channel = target_channel
+			saved_channel = channel
 		return TRUE
 	return FALSE

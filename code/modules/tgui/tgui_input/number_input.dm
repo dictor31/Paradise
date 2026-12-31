@@ -152,13 +152,11 @@
 
 	switch(action)
 		if("submit")
-			if(!isnum(params["entry"]))
-				CRASH("A non number was input into TGUI Input Number by [usr]")
+			if(!islist(params) || !isnum(params["entry"]))
+				return FALSE
 			var/choice = round_value ? round(params["entry"]) : params["entry"]
-			if(choice > max_value)
-				CRASH("A number greater than the max value was input into TGUI Input Number by [usr]")
-			if(choice < min_value)
-				CRASH("A number less than the min value was input into TGUI Input Number by [usr]")
+			if(choice > max_value || choice < min_value)
+				return FALSE
 			set_entry(choice)
 			closed = TRUE
 			SStgui.close_uis(src)

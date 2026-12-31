@@ -187,9 +187,13 @@ GAME_VERB_NATIVE(/client, uiclose, "uiclose", VERB_CATEGORY_HIDDEN, window_id as
 	if(!href_list["tgui"])
 		return FALSE
 	var/type = href_list["type"]
-	// Unconditionally collect tgui logs
+	// Collect client-side TGUI diagnostics, but bound and normalize untrusted text.
 	if(type == "log")
-		log_tgui(usr, href_list["message"])
+		var/log_message = href_list["message"]
+		if(istext(log_message))
+			log_message = replacetext(replacetext(log_message, "\n", " "), "\r", " ")
+			log_tgui(usr, copytext_char(log_message, 1, 513))
+		return TRUE
 	// Reload all tgui windows
 	if(type == "cacheReloaded")
 		if(!check_rights(R_ADMIN) || usr.client.tgui_cache_reloaded)

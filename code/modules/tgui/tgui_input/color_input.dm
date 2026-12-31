@@ -120,6 +120,8 @@
 
 	switch(action)
 		if("submit")
+			if(!islist(params) || !istext(params["entry"]) || length_char(params["entry"]) > 64)
+				return FALSE
 			var/raw_data = LOWER_TEXT(params["entry"])
 			var/hex = sanitize_hexcolor(raw_data, desired_format = 6, include_crunch = TRUE)
 			if(!hex)

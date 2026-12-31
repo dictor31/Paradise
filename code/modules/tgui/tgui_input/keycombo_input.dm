@@ -117,6 +117,10 @@
 
 	switch(action)
 		if("submit")
+			if(!islist(params) || !istext(params["entry"]))
+				return FALSE
+			if(!length_char(params["entry"]) || length_char(params["entry"]) > 64)
+				return FALSE
 			set_entry(params["entry"])
 			closed = TRUE
 			SStgui.close_uis(src)

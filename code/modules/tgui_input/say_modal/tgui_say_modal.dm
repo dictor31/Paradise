@@ -86,8 +86,8 @@
  * payload - A list containing the channel the window was opened in.
  */
 /datum/tgui_say/proc/open(payload)
-	if(!payload?["channel"])
-		CRASH("No channel provided to an open TGUI-Say")
+	if(!islist(payload) || !istext(payload["channel"]) || !can_use_channel(payload["channel"]))
+		return FALSE
 	window_open = TRUE
 	saved_text = ""
 	if(payload["channel"] != OOC_CHANNEL && payload["channel"] != ADMIN_CHANNEL && payload["channel"] != PRAY_CHANNEL)
@@ -116,15 +116,15 @@
  */
 /datum/tgui_say/proc/on_message(type, payload)
 	if(type == "ready")
-		load()
-		return TRUE
+		return load()
 	if(type == "open")
-		open(payload)
-		return TRUE
+		return open(payload)
 	if(type == "close")
 		close()
 		return TRUE
 	if(type == "thinking")
+		if(!window_open || !islist(payload))
+			return FALSE
 		if(payload["visible"] == TRUE)
 			start_thinking()
 			return TRUE
@@ -133,9 +133,10 @@
 			return TRUE
 		return FALSE
 	if(type == "typing")
+		if(!window_open)
+			return FALSE
 		start_typing()
 		return TRUE
 	if(type == "entry" || type == "force" || type == "save")
-		handle_entry(type, payload)
-		return TRUE
+		return handle_entry(type, payload)
 	return FALSE

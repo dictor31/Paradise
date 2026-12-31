@@ -133,8 +133,8 @@
 
 	switch(action)
 		if("choose")
-			if(!(params["choice"] in buttons))
-				CRASH("[usr] entered a non-existent button choice: [params["choice"]]")
+			if(!islist(params) || !istext(params["choice"]) || !(params["choice"] in buttons))
+				return FALSE
 			set_choice(params["choice"])
 			closed = TRUE
 			SStgui.close_uis(src)

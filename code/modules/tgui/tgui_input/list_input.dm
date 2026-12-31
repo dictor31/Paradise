@@ -150,7 +150,7 @@
 
 	switch(action)
 		if("submit")
-			if(!handle_submit_action(params))
+			if(!islist(params) || !handle_submit_action(params))
 				return
 			closed = TRUE
 			SStgui.close_uis(src)
@@ -161,7 +161,7 @@
 			return TRUE
 
 /datum/tgui_list_input/proc/handle_submit_action(params)
-	if(!(params["entry"] in items))
+	if(!istext(params["entry"]) || !(params["entry"] in items))
 		return FALSE
 	set_choice(items_map[params["entry"]])
 	return TRUE
